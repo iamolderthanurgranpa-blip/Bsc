@@ -1,0 +1,1436 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BS.CLICKER</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Teko:wght@300;400;600;700&display=swap');
+:root{--bg:#0a0a0f;--panel:#0f0f1a;--border:#1e1e35;--accent:#00ffcc;--accent2:#ff3366;--accent3:#ffcc00;--rebirth:#ff6600;--text:#c8d0e0;--muted:#555577;--glow:0 0 12px rgba(0,255,204,0.4);}
+*{margin:0;padding:0;box-sizing:border-box;}
+body{background:var(--bg);color:var(--text);font-family:'Share Tech Mono',monospace;min-height:100vh;overflow:hidden;}
+body::before{content:'';position:fixed;inset:0;background-image:linear-gradient(rgba(0,255,204,0.03) 1px,transparent 1px),linear-gradient(90deg,rgba(0,255,204,0.03) 1px,transparent 1px);background-size:40px 40px;pointer-events:none;z-index:0;}
+
+/* LOGIN */
+#login-screen{position:fixed;inset:0;z-index:1000;display:flex;align-items:center;justify-content:center;background:var(--bg);}
+#login-screen::before{content:'';position:fixed;inset:0;background-image:linear-gradient(rgba(0,255,204,0.03) 1px,transparent 1px),linear-gradient(90deg,rgba(0,255,204,0.03) 1px,transparent 1px);background-size:40px 40px;}
+.login-box{position:relative;z-index:1;width:400px;border:1px solid var(--accent);padding:40px;background:rgba(0,0,0,0.7);backdrop-filter:blur(20px);box-shadow:0 0 40px rgba(0,255,204,0.15);}
+.login-box h1{font-family:'Teko',sans-serif;font-size:3rem;color:var(--accent);text-shadow:var(--glow);letter-spacing:0.1em;margin-bottom:4px;}
+.login-box h1 span{color:var(--accent2);}
+.login-box p{color:var(--muted);font-size:0.7rem;margin-bottom:28px;}
+.login-box label{display:block;font-size:0.65rem;color:var(--muted);letter-spacing:0.1em;text-transform:uppercase;margin-bottom:6px;}
+.login-box input{width:100%;background:rgba(0,255,204,0.05);border:1px solid var(--border);color:var(--text);font-family:'Share Tech Mono',monospace;font-size:0.9rem;padding:10px 14px;outline:none;transition:border-color 0.2s;margin-bottom:20px;}
+.login-box input:focus{border-color:var(--accent);}
+.login-btn{width:100%;background:transparent;border:1px solid var(--accent);color:var(--accent);font-family:'Share Tech Mono',monospace;font-size:0.85rem;padding:12px;cursor:pointer;letter-spacing:0.1em;text-transform:uppercase;transition:all 0.2s;}
+.login-btn:hover{background:var(--accent);color:#000;box-shadow:var(--glow);}
+.login-btn:disabled{opacity:0.4;cursor:not-allowed;}
+#login-status{font-size:0.65rem;color:var(--muted);margin-top:12px;min-height:18px;text-align:center;}
+#login-status.error{color:var(--accent2);}
+#saved-users{margin-top:16px;}
+#saved-users p{font-size:0.6rem;color:var(--muted);margin-bottom:8px;text-transform:uppercase;letter-spacing:0.1em;}
+.saved-user-btn{display:inline-block;margin:3px;padding:4px 10px;border:1px solid var(--border);color:var(--muted);font-family:'Share Tech Mono',monospace;font-size:0.65rem;cursor:pointer;transition:all 0.2s;}
+.saved-user-btn:hover{border-color:var(--accent);color:var(--accent);}
+
+/* SAVE INDICATOR */
+#save-indicator{position:fixed;bottom:10px;right:14px;font-size:0.6rem;color:var(--muted);z-index:999;transition:color 0.3s;}
+#save-indicator.saving{color:var(--accent3);}
+#save-indicator.saved{color:var(--accent);}
+#save-indicator.error{color:var(--accent2);}
+
+/* MAIN APP */
+#app{position:relative;z-index:1;display:none;grid-template-columns:220px 1fr 280px;grid-template-rows:60px 1fr;height:100vh;}
+
+/* HEADER */
+header{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;padding:0 16px;border-bottom:1px solid var(--border);background:rgba(0,0,0,0.5);backdrop-filter:blur(10px);}
+.title{font-family:'Teko',sans-serif;font-size:1.7rem;font-weight:700;letter-spacing:0.1em;color:var(--accent);text-shadow:var(--glow);}
+.title span{color:var(--accent2);}
+#user-info{font-size:0.65rem;color:var(--muted);display:flex;align-items:center;gap:8px;}
+#user-info strong{color:var(--accent);}
+.logout-btn{background:none;border:1px solid var(--border);color:var(--muted);font-family:'Share Tech Mono',monospace;font-size:0.6rem;padding:3px 8px;cursor:pointer;transition:all 0.2s;}
+.logout-btn:hover{border-color:var(--accent2);color:var(--accent2);}
+#rebirth-header-btn{background:none;border:1px solid var(--rebirth);color:var(--rebirth);font-family:'Share Tech Mono',monospace;font-size:0.6rem;padding:3px 10px;cursor:pointer;transition:all 0.2s;display:none;animation:rebirthPulse 2s infinite;}
+#rebirth-header-btn:hover{background:var(--rebirth);color:#000;}
+@keyframes rebirthPulse{0%,100%{box-shadow:0 0 6px rgba(255,102,0,0.3);}50%{box-shadow:0 0 14px rgba(255,102,0,0.7);}}
+#currency-display{text-align:right;}
+#currency-display .amount{font-family:'Teko',sans-serif;font-size:2rem;font-weight:600;color:var(--accent3);text-shadow:0 0 12px rgba(255,204,0,0.5);}
+#currency-display .cps{font-size:0.6rem;color:var(--muted);margin-top:-4px;}
+.rebirth-count-badge{display:inline-block;background:var(--rebirth);color:#000;font-family:'Teko',sans-serif;font-size:0.75rem;padding:1px 7px;border-radius:2px;margin-left:6px;vertical-align:middle;}
+
+/* NAV */
+.nav-tabs{display:flex;gap:0;border-bottom:1px solid var(--border);}
+.nav-tab{padding:6px 14px;font-size:0.65rem;letter-spacing:0.1em;text-transform:uppercase;cursor:pointer;border-bottom:2px solid transparent;color:var(--muted);transition:all 0.2s;background:none;border-top:none;border-left:none;border-right:none;font-family:'Share Tech Mono',monospace;}
+.nav-tab:hover{color:var(--text);}
+.nav-tab.active{color:var(--accent);border-bottom-color:var(--accent);}
+
+/* LEFT PANEL */
+#rank-panel{grid-column:1;grid-row:2;border-right:1px solid var(--border);overflow-y:auto;padding:10px;background:rgba(0,0,0,0.2);}
+#rank-panel h2{font-family:'Teko',sans-serif;font-size:1rem;letter-spacing:0.15em;color:var(--muted);text-transform:uppercase;padding:6px 4px;margin-bottom:6px;border-bottom:1px solid var(--border);}
+.rank-card{padding:8px 10px;margin-bottom:5px;border:1px solid var(--border);border-radius:3px;cursor:pointer;transition:all 0.2s;position:relative;overflow:hidden;}
+.rank-card.active{border-color:var(--rc,var(--accent));box-shadow:inset 0 0 20px color-mix(in srgb,var(--rc,var(--accent)) 10%,transparent),0 0 10px color-mix(in srgb,var(--rc,var(--accent)) 30%,transparent);}
+.rank-card.locked{opacity:0.35;cursor:not-allowed;}
+.rank-card.unlocked:not(.active):hover{border-color:rgba(0,255,204,0.4);background:rgba(0,255,204,0.03);}
+.rank-card .rank-name{font-family:'Teko',sans-serif;font-size:1.1rem;font-weight:600;text-transform:uppercase;letter-spacing:0.08em;color:var(--rc,var(--text));}
+.rank-card .rank-cost{font-size:0.6rem;color:var(--accent3);margin-top:1px;}
+.rank-card .rank-badge{position:absolute;top:5px;right:6px;font-size:0.5rem;padding:2px 5px;border-radius:2px;text-transform:uppercase;letter-spacing:0.1em;}
+.rank-card.active .rank-badge{background:var(--rc,var(--accent));color:#000;}
+.rank-card.unlocked:not(.active) .rank-badge{background:rgba(0,255,204,0.1);color:var(--accent);border:1px solid var(--accent);}
+.rank-card.locked .rank-badge{background:rgba(255,255,255,0.05);color:var(--muted);}
+
+/* CENTER */
+#center-panel{grid-column:2;grid-row:2;overflow:hidden;display:flex;flex-direction:column;}
+.tab-content{display:none;flex:1;overflow-y:auto;padding:14px 18px;}
+.tab-content.active{display:flex;flex-direction:column;}
+#rank-title-bar{font-family:'Teko',sans-serif;font-size:1.6rem;font-weight:600;margin-bottom:12px;padding:6px 14px;border-left:3px solid var(--accent);background:rgba(0,255,204,0.03);letter-spacing:0.05em;text-transform:uppercase;flex-shrink:0;}
+.panel-h2{font-family:'Teko',sans-serif;font-size:1rem;letter-spacing:0.15em;color:var(--muted);text-transform:uppercase;margin-bottom:10px;border-bottom:1px solid var(--border);padding-bottom:6px;flex-shrink:0;}
+
+/* CLICKER */
+#clicker-section{flex-shrink:0;margin-bottom:14px;padding:14px 16px;border:1px solid var(--border);border-radius:3px;background:rgba(0,0,0,0.35);display:flex;align-items:center;gap:16px;}
+#clicker-btn{flex-shrink:0;width:80px;height:80px;border-radius:50%;border:2px solid var(--accent);background:rgba(0,255,204,0.06);color:var(--accent);font-family:'Teko',sans-serif;font-size:1rem;letter-spacing:0.1em;cursor:pointer;transition:transform 0.08s,background 0.08s;text-transform:uppercase;}
+#clicker-btn:hover{background:rgba(0,255,204,0.12);box-shadow:0 0 18px rgba(0,255,204,0.3);}
+#clicker-btn:active{transform:scale(0.91);background:rgba(0,255,204,0.22);}
+.clicker-info{flex:1;}
+.click-power-label{font-size:0.6rem;color:var(--muted);letter-spacing:0.1em;text-transform:uppercase;margin-bottom:3px;}
+.click-power-value{font-family:'Teko',sans-serif;font-size:2rem;font-weight:600;line-height:1;margin-bottom:4px;}
+.click-power-sub{font-size:0.6rem;color:var(--muted);}
+.click-power-sub span{color:var(--accent3);}
+.clicker-upgrades{display:flex;flex-direction:column;gap:5px;flex-shrink:0;}
+.click-upgrade-btn{background:transparent;border:1px solid var(--border);color:var(--muted);font-family:'Share Tech Mono',monospace;font-size:0.58rem;padding:4px 8px;cursor:pointer;transition:all 0.15s;text-align:left;white-space:nowrap;}
+.click-upgrade-btn:hover:not(:disabled){border-color:var(--accent3);color:var(--accent3);}
+.click-upgrade-btn:disabled{opacity:0.35;cursor:not-allowed;}
+.click-upgrade-btn .upg-name{display:block;font-size:0.62rem;color:var(--text);}
+.click-upgrade-btn .upg-cost{color:var(--accent3);}
+.click-float{position:fixed;pointer-events:none;font-family:'Teko',sans-serif;font-size:1.1rem;font-weight:600;color:var(--accent3);z-index:9999;animation:floatUp 0.9s ease-out forwards;}
+@keyframes floatUp{0%{opacity:1;transform:translateY(0) scale(1);}100%{opacity:0;transform:translateY(-55px) scale(0.8);}}
+
+/* GENERATORS */
+.gen-row{display:grid;grid-template-columns:1fr auto auto;align-items:center;gap:10px;padding:10px 14px;margin-bottom:7px;border:1px solid var(--border);border-radius:3px;background:rgba(0,0,0,0.2);transition:all 0.2s;flex-shrink:0;}
+.gen-row:hover:not(.gen-locked){border-color:rgba(0,255,204,0.3);background:rgba(0,255,204,0.02);}
+.gen-row.gen-locked{opacity:0.35;}
+.gen-name{font-family:'Teko',sans-serif;font-size:1.1rem;font-weight:600;letter-spacing:0.05em;text-transform:uppercase;}
+.gen-stats{font-size:0.6rem;color:var(--muted);margin-top:2px;}
+.gen-stats span{color:var(--accent3);}
+.gen-count{font-family:'Teko',sans-serif;font-size:1.8rem;font-weight:700;color:var(--accent);min-width:36px;text-align:center;}
+.gen-buy-btn{background:transparent;border:1px solid var(--accent);color:var(--accent);font-family:'Share Tech Mono',monospace;font-size:0.65rem;padding:5px 10px;cursor:pointer;border-radius:2px;transition:all 0.15s;white-space:nowrap;min-width:80px;text-align:center;}
+.gen-buy-btn:hover:not(:disabled){background:var(--accent);color:#000;box-shadow:var(--glow);}
+.gen-buy-btn:disabled{border-color:var(--muted);color:var(--muted);cursor:not-allowed;}
+
+/* TASKS */
+.task-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+.task-card{border:1px solid var(--border);padding:14px;border-radius:3px;background:rgba(0,0,0,0.2);transition:all 0.2s;cursor:pointer;}
+.task-card:hover:not(.on-cooldown){border-color:rgba(0,255,204,0.4);background:rgba(0,255,204,0.02);}
+.task-card.on-cooldown{opacity:0.5;cursor:not-allowed;}
+.task-card .task-name{font-family:'Teko',sans-serif;font-size:1.2rem;text-transform:uppercase;letter-spacing:0.05em;color:var(--accent);}
+.task-card .task-type{font-size:0.55rem;color:var(--muted);letter-spacing:0.1em;text-transform:uppercase;margin-bottom:6px;}
+.task-card .task-reward{font-size:0.7rem;color:var(--accent3);}
+.task-card .task-cd{font-size:0.6rem;color:var(--accent2);margin-top:4px;}
+.task-card .task-desc{font-size:0.62rem;color:var(--muted);margin-top:4px;line-height:1.4;}
+
+/* SHOP */
+.shop-section-title{font-family:'Teko',sans-serif;font-size:1.1rem;letter-spacing:0.15em;color:var(--muted);text-transform:uppercase;margin:14px 0 8px;padding-bottom:4px;border-bottom:1px solid var(--border);}
+.shop-section-title span{color:var(--accent);}
+.shop-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:10px;}
+.shop-item{border:1px solid var(--border);padding:12px 10px;border-radius:3px;background:rgba(0,0,0,0.2);text-align:center;transition:all 0.2s;cursor:pointer;position:relative;}
+.shop-item:hover:not(.owned):not(.boost-active){border-color:rgba(0,255,204,0.4);background:rgba(0,255,204,0.02);}
+.shop-item.owned{border-color:var(--accent3);opacity:0.7;cursor:default;}
+.shop-item.owned::after{content:'OWNED';position:absolute;top:4px;right:5px;font-size:0.45rem;color:var(--accent3);letter-spacing:0.1em;}
+.shop-item.boost-active{border-color:#00ffcc;box-shadow:0 0 10px rgba(0,255,204,0.25);cursor:default;}
+.shop-item.boost-active::after{content:'ACTIVE';position:absolute;top:4px;right:5px;font-size:0.45rem;color:var(--accent);letter-spacing:0.1em;}
+.shop-item .item-emoji{font-size:1.8rem;margin-bottom:6px;display:block;}
+.shop-item .item-name{font-family:'Teko',sans-serif;font-size:0.95rem;text-transform:uppercase;letter-spacing:0.05em;color:var(--text);}
+.shop-item .item-cost{font-size:0.6rem;color:var(--accent3);margin-top:3px;}
+.shop-item .item-rarity{font-size:0.5rem;letter-spacing:0.1em;text-transform:uppercase;margin-top:2px;}
+.shop-item .item-desc{font-size:0.55rem;color:var(--muted);margin-top:3px;line-height:1.3;}
+.shop-item .boost-timer{font-size:0.55rem;color:var(--accent);margin-top:3px;}
+.rarity-common{color:#88cc88;}.rarity-rare{color:#4488ff;}.rarity-epic{color:#aa44ff;}.rarity-legendary{color:#ffaa00;}.rarity-boost{color:#ff6600;}
+
+/* INVENTORY */
+.inv-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;}
+.inv-item{border:1px solid var(--border);padding:10px 8px;border-radius:3px;background:rgba(0,0,0,0.2);text-align:center;}
+.inv-item .item-emoji{font-size:1.6rem;display:block;margin-bottom:4px;}
+.inv-item .item-name{font-family:'Teko',sans-serif;font-size:0.8rem;text-transform:uppercase;color:var(--text);}
+.inv-empty{color:var(--muted);font-size:0.75rem;padding:30px;text-align:center;}
+
+/* LOG */
+#log-panel{grid-column:3;grid-row:2;border-left:1px solid var(--border);overflow:hidden;padding:10px;background:rgba(0,0,0,0.3);display:flex;flex-direction:column;}
+#log-panel h2{font-family:'Teko',sans-serif;font-size:1rem;letter-spacing:0.15em;color:var(--muted);text-transform:uppercase;padding:6px 4px;margin-bottom:6px;border-bottom:1px solid var(--border);flex-shrink:0;}
+#log-entries{flex:1;overflow-y:auto;display:flex;flex-direction:column-reverse;gap:3px;}
+.log-entry{font-size:0.6rem;padding:4px 7px;border-left:2px solid var(--border);color:var(--muted);animation:fadeIn 0.3s ease;}
+.log-entry.good{border-color:var(--accent);color:var(--accent);}
+.log-entry.rank{border-color:var(--accent2);color:var(--accent2);}
+.log-entry.info{border-color:var(--accent3);color:var(--accent3);}
+.log-entry.task{border-color:#aa66ff;color:#aa66ff;}
+.log-entry.click{border-color:#ffcc00;color:#ffcc00;}
+.log-entry.rebirth{border-color:#ff6600;color:#ff6600;}
+@keyframes fadeIn{from{opacity:0;transform:translateX(6px);}to{opacity:1;transform:translateX(0);}}
+
+/* MINIGAME */
+#minigame-modal{position:fixed;inset:0;z-index:500;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,0.85);backdrop-filter:blur(8px);}
+#minigame-modal.open{display:flex;}
+.minigame-box{width:520px;max-width:95vw;border:1px solid var(--accent);background:var(--panel);padding:28px;position:relative;box-shadow:0 0 40px rgba(0,255,204,0.1);}
+.minigame-box h2{font-family:'Teko',sans-serif;font-size:1.8rem;color:var(--accent);letter-spacing:0.08em;margin-bottom:4px;}
+.minigame-box .mg-subtitle{font-size:0.65rem;color:var(--muted);margin-bottom:18px;}
+.mg-timer-bar{height:4px;background:var(--border);margin-bottom:18px;border-radius:2px;overflow:hidden;}
+.mg-timer-fill{height:100%;background:var(--accent);}
+#mg-content{min-height:180px;}
+.mg-close{position:absolute;top:12px;right:14px;background:none;border:none;color:var(--muted);font-size:1.2rem;cursor:pointer;font-family:'Share Tech Mono',monospace;}
+.mg-close:hover{color:var(--accent2);}
+.mg-result{text-align:center;padding:20px 0;}
+.mg-result .mg-reward{font-family:'Teko',sans-serif;font-size:2.5rem;color:var(--accent3);}
+.mg-result p{font-size:0.75rem;color:var(--muted);margin-top:8px;}
+.mg-btn{background:transparent;border:1px solid var(--accent);color:var(--accent);font-family:'Share Tech Mono',monospace;font-size:0.75rem;padding:8px 20px;cursor:pointer;transition:all 0.2s;margin-top:14px;}
+.mg-btn:hover{background:var(--accent);color:#000;}
+#typing-prompt{font-family:'Teko',sans-serif;font-size:1.5rem;letter-spacing:0.05em;color:var(--muted);line-height:1.5;margin-bottom:12px;word-break:break-all;}
+#typing-prompt .typed-correct{color:var(--accent);}
+#typing-prompt .typed-wrong{color:var(--accent2);background:rgba(255,51,102,0.2);}
+#typing-input{width:100%;background:rgba(0,255,204,0.05);border:1px solid var(--accent);color:var(--text);font-family:'Share Tech Mono',monospace;font-size:0.9rem;padding:10px;outline:none;}
+.memory-seq{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px;min-height:40px;align-items:center;}
+.mem-sym{font-family:'Teko',sans-serif;font-size:1.6rem;padding:6px 12px;border:1px solid var(--border);border-radius:3px;}
+.memory-btns{display:flex;gap:8px;flex-wrap:wrap;}
+.mem-btn{font-family:'Teko',sans-serif;font-size:1.4rem;padding:8px 14px;border:1px solid var(--border);background:transparent;color:var(--text);cursor:pointer;border-radius:3px;}
+.mem-btn:hover{border-color:var(--accent);color:var(--accent);}
+.mem-btn.correct{border-color:var(--accent);background:rgba(0,255,204,0.1);}
+.mem-btn.wrong{border-color:var(--accent2);background:rgba(255,51,102,0.1);}
+#reaction-zone{width:100%;height:120px;border:2px solid var(--border);border-radius:4px;display:flex;align-items:center;justify-content:center;cursor:pointer;font-family:'Teko',sans-serif;font-size:1.4rem;letter-spacing:0.05em;user-select:none;}
+#reaction-zone.wait{color:var(--muted);}
+#reaction-zone.ready{background:rgba(0,255,204,0.15);border-color:var(--accent);color:var(--accent);}
+#reaction-zone.too-early{background:rgba(255,51,102,0.15);border-color:var(--accent2);color:var(--accent2);}
+/* Math game */
+.math-problem{font-family:'Teko',sans-serif;font-size:3rem;color:var(--accent);text-align:center;margin:10px 0 16px;}
+.math-choices{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+.math-choice{font-family:'Teko',sans-serif;font-size:1.5rem;padding:12px;border:1px solid var(--border);background:transparent;color:var(--text);cursor:pointer;border-radius:3px;transition:all 0.15s;}
+.math-choice:hover{border-color:var(--accent);color:var(--accent);}
+.math-choice.correct{border-color:var(--accent);background:rgba(0,255,204,0.15);}
+.math-choice.wrong{border-color:var(--accent2);background:rgba(255,51,102,0.15);}
+/* Order game */
+.order-words{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px;min-height:44px;padding:8px;border:1px dashed var(--border);}
+.order-bank{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:4px;}
+.word-chip{font-family:'Share Tech Mono',monospace;font-size:0.75rem;padding:5px 10px;border:1px solid var(--accent);color:var(--accent);cursor:pointer;border-radius:2px;transition:all 0.15s;}
+.word-chip:hover{background:rgba(0,255,204,0.1);}
+.word-chip.placed{border-color:var(--accent3);color:var(--accent3);}
+/* Simon game */
+.simon-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px;}
+.simon-btn{height:70px;border:2px solid var(--border);border-radius:4px;cursor:pointer;transition:all 0.1s;font-family:'Teko',sans-serif;font-size:1.2rem;color:rgba(255,255,255,0.3);}
+.simon-btn.lit{filter:brightness(2.5);border-color:white;}
+
+/* REBIRTH MODAL */
+#rebirth-modal{position:fixed;inset:0;z-index:600;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,0.92);backdrop-filter:blur(12px);}
+#rebirth-modal.open{display:flex;}
+.rebirth-box{width:640px;max-width:95vw;border:1px solid var(--rebirth);background:var(--panel);padding:32px;position:relative;box-shadow:0 0 60px rgba(255,102,0,0.2);}
+.rebirth-box h2{font-family:'Teko',sans-serif;font-size:2.4rem;color:var(--rebirth);letter-spacing:0.1em;text-transform:uppercase;margin-bottom:4px;}
+.rebirth-box .rb-sub{font-size:0.65rem;color:var(--muted);margin-bottom:20px;line-height:1.6;}
+.rebirth-warning{background:rgba(255,102,0,0.08);border:1px solid rgba(255,102,0,0.3);padding:12px 16px;border-radius:3px;font-size:0.65rem;color:var(--accent3);margin-bottom:20px;line-height:1.7;}
+.rb-points-display{font-family:'Teko',sans-serif;font-size:1.4rem;color:var(--rebirth);margin-bottom:16px;}
+.rb-points-display span{font-size:2rem;}
+.rb-upgrades{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:20px;}
+.rb-upgrade{border:1px solid var(--border);padding:14px;border-radius:3px;background:rgba(0,0,0,0.3);position:relative;}
+.rb-upgrade .rbu-name{font-family:'Teko',sans-serif;font-size:1.1rem;color:var(--rebirth);text-transform:uppercase;letter-spacing:0.05em;}
+.rb-upgrade .rbu-desc{font-size:0.6rem;color:var(--muted);margin:4px 0 10px;line-height:1.4;}
+.rb-upgrade .rbu-current{font-size:0.65rem;color:var(--accent3);margin-bottom:8px;}
+.rb-upgrade .rbu-cost{font-size:0.6rem;color:var(--muted);margin-bottom:6px;}
+.rbu-btn{background:transparent;border:1px solid var(--rebirth);color:var(--rebirth);font-family:'Share Tech Mono',monospace;font-size:0.65rem;padding:5px 12px;cursor:pointer;transition:all 0.2s;width:100%;}
+.rbu-btn:hover:not(:disabled){background:var(--rebirth);color:#000;}
+.rbu-btn:disabled{opacity:0.3;cursor:not-allowed;}
+.rb-actions{display:flex;gap:10px;}
+.rb-confirm-btn{flex:1;background:transparent;border:1px solid var(--rebirth);color:var(--rebirth);font-family:'Share Tech Mono',monospace;font-size:0.8rem;padding:12px;cursor:pointer;letter-spacing:0.1em;text-transform:uppercase;transition:all 0.2s;}
+.rb-confirm-btn:hover:not(:disabled){background:var(--rebirth);color:#000;box-shadow:0 0 20px rgba(255,102,0,0.3);}
+.rb-confirm-btn:disabled{opacity:0.3;cursor:not-allowed;}
+.rb-cancel-btn{background:transparent;border:1px solid var(--border);color:var(--muted);font-family:'Share Tech Mono',monospace;font-size:0.8rem;padding:12px 20px;cursor:pointer;transition:all 0.2s;}
+.rb-cancel-btn:hover{border-color:var(--accent2);color:var(--accent2);}
+
+#milestone-toast{position:fixed;top:80px;left:50%;transform:translateX(-50%) translateY(-20px);background:var(--panel);border:1px solid var(--accent2);color:var(--accent2);font-family:'Teko',sans-serif;font-size:1.3rem;padding:8px 24px;border-radius:3px;box-shadow:0 0 20px rgba(255,51,102,0.3);pointer-events:none;opacity:0;transition:all 0.3s;z-index:999;letter-spacing:0.1em;text-transform:uppercase;}
+#milestone-toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+::-webkit-scrollbar{width:3px;}::-webkit-scrollbar-track{background:transparent;}::-webkit-scrollbar-thumb{background:var(--border);border-radius:2px;}
+</style>
+</head>
+<body>
+
+<!-- LOGIN -->
+<div id="login-screen">
+  <div class="login-box">
+    <h1>BS<span>.</span>CLICKER</h1>
+    <p>// enter username to load or create your save</p>
+    <label>Username</label>
+    <input type="text" id="login-input" placeholder="e.g. void_master" maxlength="20" autocomplete="off">
+    <button class="login-btn" id="login-btn" onclick="doLogin()">ENTER THE BS</button>
+    <div id="login-status"></div>
+    <div id="saved-users"></div>
+  </div>
+</div>
+
+<!-- APP -->
+<div id="app">
+  <header>
+    <div class="title">BS<span>.</span>CLICKER</div>
+    <div id="user-info"></div>
+    <div id="currency-display">
+      <div class="amount"><span id="c-amount">0</span> C</div>
+      <div class="cps">+<span id="cps-display">0</span>/s &nbsp;|&nbsp; <span id="cpc-display">0</span>/click &nbsp;|&nbsp; <span id="rebirth-count-hdr" style="color:var(--rebirth)">0 rebirths</span></div>
+    </div>
+  </header>
+
+  <div id="rank-panel">
+    <h2>// BS Ranks</h2>
+    <div id="rank-list"></div>
+  </div>
+
+  <div id="center-panel">
+    <div class="nav-tabs">
+      <button class="nav-tab active" onclick="switchTab('generators',event)">Generators</button>
+      <button class="nav-tab" onclick="switchTab('tasks',event)">Tasks</button>
+      <button class="nav-tab" onclick="switchTab('shop',event)">Shop</button>
+      <button class="nav-tab" onclick="switchTab('inventory',event)">Inventory</button>
+    </div>
+    <div id="tab-generators" class="tab-content active">
+      <div id="rank-title-bar">Clean Tier</div>
+      <div id="clicker-section">
+        <button id="clicker-btn" onclick="doClick(event)">CLICK</button>
+        <div class="clicker-info">
+          <div class="click-power-label">// Click Power</div>
+          <div class="click-power-value" id="click-power-display">+1 C</div>
+          <div class="click-power-sub">Base: <span id="click-base-display">1</span> &nbsp;|&nbsp; ×<span id="click-mult-display">1</span> &nbsp;|&nbsp; Clicks: <span id="click-total-display">0</span></div>
+        </div>
+        <div class="clicker-upgrades" id="clicker-upgrades"></div>
+      </div>
+      <div class="panel-h2">// Generators</div>
+      <div id="gen-list"></div>
+    </div>
+    <div id="tab-tasks" class="tab-content">
+      <div class="panel-h2">// Skill Tasks — Complete for bonus C</div>
+      <div class="task-grid" id="task-list"></div>
+    </div>
+    <div id="tab-shop" class="tab-content">
+      <div class="panel-h2">// Shop</div>
+      <div id="shop-contents"></div>
+    </div>
+    <div id="tab-inventory" class="tab-content">
+      <div class="panel-h2">// Your Collection</div>
+      <div class="inv-grid" id="inv-list"></div>
+    </div>
+  </div>
+
+  <div id="log-panel">
+    <h2>// Event Log</h2>
+    <div id="log-entries"></div>
+  </div>
+</div>
+
+<!-- MINIGAME MODAL -->
+<div id="minigame-modal">
+  <div class="minigame-box">
+    <button class="mg-close" onclick="closeMinigame()">✕</button>
+    <h2 id="mg-title">Task</h2>
+    <div class="mg-subtitle" id="mg-subtitle"></div>
+    <div class="mg-timer-bar"><div class="mg-timer-fill" id="mg-timer-fill"></div></div>
+    <div id="mg-content"></div>
+  </div>
+</div>
+
+<!-- REBIRTH MODAL -->
+<div id="rebirth-modal">
+  <div class="rebirth-box">
+    <h2>🔥 Rebirth</h2>
+    <div class="rb-sub">
+      Reset your progress and gain <strong style="color:var(--rebirth)">3 Rebirth Points</strong> to spend on permanent upgrades.<br>
+      Your rebirth upgrades and total rebirth count carry over forever.
+    </div>
+    <div class="rebirth-warning">
+      ⚠ This will reset: all C, all ranks (except re-unlocks), all generators, all boosts.<br>
+      This will keep: cosmetics inventory, rebirth upgrades, rebirth points, total rebirths.
+    </div>
+    <div class="rb-points-display">Available points: <span id="rb-points-available">0</span> &nbsp;|&nbsp; Unspent: <span id="rb-points-unspent">0</span></div>
+    <div class="rb-upgrades" id="rb-upgrades-list"></div>
+    <div class="rb-actions">
+      <button class="rb-confirm-btn" id="rb-confirm-btn" onclick="confirmRebirth()">🔥 CONFIRM REBIRTH (+3 POINTS)</button>
+      <button class="rb-cancel-btn" onclick="closeRebirthModal()">CANCEL</button>
+    </div>
+  </div>
+</div>
+
+<div id="milestone-toast"></div>
+<div id="save-indicator">// cloud save</div>
+
+<script>
+// ═══════════════════════════════════════════════════════
+//  RANK & GENERATOR DATA
+// ═══════════════════════════════════════════════════════
+const RANKS = [
+  {id:'clean',    name:'Clean',    color:'#88ccff', cost:0},
+  {id:'hairy',    name:'Hairy',    color:'#88aa66', cost:500},
+  {id:'damp',     name:'Damp',     color:'#66aacc', cost:5000},
+  {id:'moist',    name:'Moist',    color:'#44bbaa', cost:50000},
+  {id:'oily',     name:'Oily',     color:'#ccaa44', cost:500000},
+  {id:'sweaty',   name:'Sweaty',   color:'#ff8844', cost:5e6},
+  {id:'greasy',   name:'Greasy',   color:'#dd6633', cost:5e7},
+  {id:'flood',    name:'Flood',    color:'#4488ff', cost:5e8},
+  {id:'glitch',   name:'Glitch',   color:'#cc44ff', cost:5e9},
+  {id:'error',    name:'Error',    color:'#ff3344', cost:5e10},
+  {id:'galactic', name:'Galactic', color:'#aa66ff', cost:5e11},
+  {id:'universal',name:'Universal',color:'#ffaa00', cost:5e12},
+  {id:'void',     name:'Void',     color:'#884499', cost:5e13},
+  {id:'nothing',  name:'Nothing',  color:'#ffffff', cost:5e14},
+];
+
+const RANK_CLICK_BASE = {
+  clean:1,hairy:5,damp:25,moist:150,oily:1000,sweaty:8000,greasy:60000,
+  flood:500000,glitch:4e6,error:35e6,galactic:300e6,universal:3e9,void:30e9,nothing:400e9
+};
+
+const CLICK_UPGRADES = {
+  clean:[{id:'cu_c1',name:'Lather Technique',cost:50,mult:2},{id:'cu_c2',name:'Double Rinse',cost:300,mult:3},{id:'cu_c3',name:'Triple Scrub',cost:2000,mult:5}],
+  hairy:[{id:'cu_h1',name:'Brush Stroke',cost:2500,mult:2},{id:'cu_h2',name:'Detangle Pro',cost:15000,mult:3},{id:'cu_h3',name:'Blow Dry',cost:80000,mult:5}],
+  damp:[{id:'cu_d1',name:'Absorbent Pad',cost:25000,mult:2},{id:'cu_d2',name:'Moisture Lock',cost:120000,mult:3},{id:'cu_d3',name:'Damp Synergy',cost:600000,mult:5}],
+  moist:[{id:'cu_m1',name:'Bog Catalyst',cost:200000,mult:2},{id:'cu_m2',name:'Slick Injection',cost:1e6,mult:3},{id:'cu_m3',name:'Sponge Burst',cost:6e6,mult:5}],
+  oily:[{id:'cu_o1',name:'Grease Fingers',cost:2e6,mult:2},{id:'cu_o2',name:'Crude Hands',cost:12e6,mult:3},{id:'cu_o3',name:'Slick Punch',cost:70e6,mult:5}],
+  sweaty:[{id:'cu_s1',name:'Heat Hands',cost:25e6,mult:2},{id:'cu_s2',name:'Pore Boost',cost:150e6,mult:3},{id:'cu_s3',name:'Salt Strike',cost:800e6,mult:5}],
+  greasy:[{id:'cu_g1',name:'Fry Slap',cost:200e6,mult:2},{id:'cu_g2',name:'Grease Amp',cost:1.2e9,mult:3},{id:'cu_g3',name:'Slime Fist',cost:7e9,mult:5}],
+  flood:[{id:'cu_f1',name:'Torrent Touch',cost:2e9,mult:2},{id:'cu_f2',name:'Surge Strike',cost:12e9,mult:3},{id:'cu_f3',name:'Flood Fist',cost:70e9,mult:5}],
+  glitch:[{id:'cu_gl1',name:'Pixel Punch',cost:20e9,mult:2},{id:'cu_gl2',name:'Render Rip',cost:120e9,mult:3},{id:'cu_gl3',name:'Stack Smash',cost:700e9,mult:5}],
+  error:[{id:'cu_e1',name:'Null Strike',cost:200e9,mult:2},{id:'cu_e2',name:'Kernel Klap',cost:1.2e12,mult:3},{id:'cu_e3',name:'404 Fist',cost:7e12,mult:5}],
+  galactic:[{id:'cu_ga1',name:'Nebula Tap',cost:2e12,mult:2},{id:'cu_ga2',name:'Quasar Clap',cost:12e12,mult:3},{id:'cu_ga3',name:'Dark Punch',cost:70e12,mult:5}],
+  universal:[{id:'cu_u1',name:'Constant Tap',cost:20e12,mult:2},{id:'cu_u2',name:'Entropy Slap',cost:120e12,mult:3},{id:'cu_u3',name:'Spacetime Hit',cost:700e12,mult:5}],
+  void:[{id:'cu_v1',name:'Absence Tap',cost:200e12,mult:2},{id:'cu_v2',name:'Oblivion Slap',cost:1.2e15,mult:3},{id:'cu_v3',name:'Null Fist',cost:7e15,mult:5}],
+  nothing:[{id:'cu_n1',name:'Concept Click',cost:2e15,mult:2},{id:'cu_n2',name:'Impossible Tap',cost:15e15,mult:3},{id:'cu_n3',name:'BS Singularity Hit',cost:100e15,mult:5}],
+};
+
+const GEN_DEFS = {
+  clean:    [{id:'gc1',name:'Soap Drip',baseCps:.1,baseCost:15,desc:'A leaky bar of soap.'},{id:'gc2',name:'Towel Fold',baseCps:.5,baseCost:100,desc:'Crisp linens.'},{id:'gc3',name:'Rinse Cycle',baseCps:2,baseCost:600,desc:'Spin it round.'}],
+  hairy:    [{id:'gh1',name:'Comb Static',baseCps:5,baseCost:1200,desc:'Static from hair.'},{id:'gh2',name:'Fur Tangle',baseCps:15,baseCost:5000,desc:'Knots of energy.'},{id:'gh3',name:'Mane Whip',baseCps:40,baseCost:20000,desc:'Whiplash currency.'}],
+  damp:     [{id:'gd1',name:'Mildew Spore',baseCps:80,baseCost:60000,desc:'Slow growth.'},{id:'gd2',name:'Condensation',baseCps:200,baseCost:200000,desc:'Collect droplets.'},{id:'gd3',name:'Soggy Core',baseCps:500,baseCost:600000,desc:'A damp heart.'}],
+  moist:    [{id:'gm1',name:'Swamp Gas',baseCps:1200,baseCost:1.5e6,desc:'Boggy emissions.'},{id:'gm2',name:'Slick Film',baseCps:3000,baseCost:5e6,desc:'Oily sheen.'},{id:'gm3',name:'Sponge Matrix',baseCps:7500,baseCost:15e6,desc:'Absorb and release.'}],
+  oily:     [{id:'go1',name:'Grease Pump',baseCps:18000,baseCost:40e6,desc:'Pumping slick gold.'},{id:'go2',name:'Crude Rig',baseCps:45000,baseCost:120e6,desc:'Deep extraction.'},{id:'go3',name:'Slick Vortex',baseCps:110000,baseCost:350e6,desc:'Oil typhoon.'}],
+  sweaty:   [{id:'gs1',name:'Pore Engine',baseCps:250000,baseCost:800e6,desc:'Every drop counts.'},{id:'gs2',name:'Heat Exhaust',baseCps:600000,baseCost:2.5e9,desc:'Thermal desperation.'},{id:'gs3',name:'Salt Crystal',baseCps:1.5e6,baseCost:7e9,desc:'Crystallized effort.'}],
+  greasy:   [{id:'gg1',name:'Fryer Overflow',baseCps:3.5e6,baseCost:18e9,desc:'Bubbling surplus.'},{id:'gg2',name:'Grease Trap',baseCps:8e6,baseCost:50e9,desc:"Don't look inside."},{id:'gg3',name:'Slime Engine',baseCps:20e6,baseCost:130e9,desc:'Slickest machine.'}],
+  flood:    [{id:'gf1',name:'Torrent Core',baseCps:45e6,baseCost:300e9,desc:'Unleashed waterway.'},{id:'gf2',name:'Surge Relay',baseCps:110e6,baseCost:800e9,desc:'Power meets sea.'},{id:'gf3',name:'Flood Engine',baseCps:280e6,baseCost:2e12,desc:'Drown the deficit.'}],
+  glitch:   [{id:'gl1',name:'Pixel Leak',baseCps:650e6,baseCost:5e12,desc:'Reality has a crack.'},{id:'gl2',name:'Render Skip',baseCps:1.6e9,baseCost:13e12,desc:'Frames dropped.'},{id:'gl3',name:'Stack Overflow',baseCps:4e9,baseCost:35e12,desc:'Errors compile to C.'}],
+  error:    [{id:'ge1',name:'Null Pointer',baseCps:9e9,baseCost:80e12,desc:'Undefined→defined.'},{id:'ge2',name:'Kernel Panic',baseCps:22e9,baseCost:200e12,desc:'Productive meltdown.'},{id:'ge3',name:'404 Factory',baseCps:55e9,baseCost:500e12,desc:'Not found—C is.'}],
+  galactic: [{id:'gga1',name:'Nebula Tap',baseCps:130e9,baseCost:1.2e15,desc:'Harvest a nursery.'},{id:'gga2',name:'Quasar Beam',baseCps:320e9,baseCost:3e15,desc:'Cosmic ray income.'},{id:'gga3',name:'Dark Matter Rig',baseCps:800e9,baseCost:8e15,desc:'Mine the invisible.'}],
+  universal:[{id:'gu1',name:'Constant Flux',baseCps:2e12,baseCost:20e15,desc:'Constants pay off.'},{id:'gu2',name:'Entropy Sink',baseCps:5e12,baseCost:50e15,desc:'Reverse thermo.'},{id:'gu3',name:'Spacetime Farm',baseCps:12e12,baseCost:120e15,desc:'Harvest time.'}],
+  void:     [{id:'gv1',name:'Absence Engine',baseCps:30e12,baseCost:300e15,desc:'Nothing flows C.'},{id:'gv2',name:'Oblivion Drill',baseCps:75e12,baseCost:750e15,desc:'Drill beyond.'},{id:'gv3',name:'Null Tap',baseCps:185e12,baseCost:2e18,desc:'Tap into nothing.'}],
+  nothing:  [{id:'gn1',name:'Concept Forge',baseCps:500e12,baseCost:5e18,desc:'Forge from thought.'},{id:'gn2',name:'The Impossible',baseCps:1.5e15,baseCost:15e18,desc:'It should not work.'},{id:'gn3',name:'BS Singularity',baseCps:5e15,baseCost:50e18,desc:'All BS converges.'}],
+};
+
+// Rebirth threshold: 1 quintillion C in Nothing tier
+const REBIRTH_COST = 1e18;
+
+// ═══════════════════════════════════════════════════════
+//  REBIRTH UPGRADES (permanent, bought with rebirth points)
+// ═══════════════════════════════════════════════════════
+const REBIRTH_UPGRADES = [
+  {
+    id:'rb_cps', name:'Passive Surge',
+    desc:'Increases all generator C/s output permanently.',
+    levels:[
+      {cost:1,label:'Level 1',effect:'×1.5 all CPS'},
+      {cost:2,label:'Level 2',effect:'×2.5 all CPS'},
+      {cost:3,label:'Level 3',effect:'×4 all CPS'},
+      {cost:4,label:'Level 4',effect:'×7 all CPS'},
+      {cost:5,label:'Level 5',effect:'×12 all CPS'},
+    ],
+    multiplier: lvl => [1,1.5,2.5,4,7,12][lvl],
+  },
+  {
+    id:'rb_click', name:'Click Amplifier',
+    desc:'Multiplies all click power permanently.',
+    levels:[
+      {cost:1,label:'Level 1',effect:'×2 click power'},
+      {cost:2,label:'Level 2',effect:'×4 click power'},
+      {cost:3,label:'Level 3',effect:'×8 click power'},
+      {cost:4,label:'Level 4',effect:'×20 click power'},
+      {cost:5,label:'Level 5',effect:'×50 click power'},
+    ],
+    multiplier: lvl => [1,2,4,8,20,50][lvl],
+  },
+  {
+    id:'rb_start', name:'Head Start',
+    desc:'Begin each run with free C already earned.',
+    levels:[
+      {cost:1,label:'Level 1',effect:'Start with 500 C'},
+      {cost:1,label:'Level 2',effect:'Start with 5K C'},
+      {cost:2,label:'Level 3',effect:'Start with 50K C'},
+      {cost:2,label:'Level 4',effect:'Start with 500K C'},
+      {cost:3,label:'Level 5',effect:'Start with 5M C'},
+    ],
+    startBonus: lvl => [15,500,5000,50000,500000,5e6][lvl],
+  },
+  {
+    id:'rb_taskbonus', name:'Task Master',
+    desc:'All task rewards are permanently increased.',
+    levels:[
+      {cost:1,label:'Level 1',effect:'+25% task rewards'},
+      {cost:1,label:'Level 2',effect:'+60% task rewards'},
+      {cost:2,label:'Level 3',effect:'+120% task rewards'},
+      {cost:3,label:'Level 4',effect:'+250% task rewards'},
+      {cost:4,label:'Level 5',effect:'+500% task rewards'},
+    ],
+    multiplier: lvl => [1,1.25,1.6,2.2,3.5,6][lvl],
+  },
+  {
+    id:'rb_rankdisc', name:'Rank Discount',
+    desc:'All rank unlock costs are reduced.',
+    levels:[
+      {cost:1,label:'Level 1',effect:'-10% rank costs'},
+      {cost:1,label:'Level 2',effect:'-20% rank costs'},
+      {cost:2,label:'Level 3',effect:'-35% rank costs'},
+      {cost:3,label:'Level 4',effect:'-50% rank costs'},
+      {cost:4,label:'Level 5',effect:'-65% rank costs'},
+    ],
+    discount: lvl => [0,0.1,0.2,0.35,0.5,0.65][lvl],
+  },
+  {
+    id:'rb_boostdur', name:'Boost Extender',
+    desc:'All purchased boosts last longer.',
+    levels:[
+      {cost:1,label:'Level 1',effect:'+30s boost duration'},
+      {cost:1,label:'Level 2',effect:'+90s boost duration'},
+      {cost:2,label:'Level 3',effect:'+3min boost duration'},
+      {cost:2,label:'Level 4',effect:'+8min boost duration'},
+      {cost:3,label:'Level 5',effect:'+20min boost duration'},
+    ],
+    bonusSec: lvl => [0,30,90,180,480,1200][lvl],
+  },
+];
+
+// ═══════════════════════════════════════════════════════
+//  SHOP — COSMETICS + BOOSTS
+// ═══════════════════════════════════════════════════════
+const BOOSTS = [
+  {id:'b_cps2x',  name:'CPS ×2',      emoji:'⚡',cost:500,   duration:120, effect:'cpsMultAdd', value:2,   desc:'Double all passive income for 2 min.',  rarity:'boost'},
+  {id:'b_cps5x',  name:'CPS ×5',      emoji:'🌩️', cost:5000,  duration:180, effect:'cpsMultAdd', value:5,   desc:'5× passive income for 3 min.',         rarity:'boost'},
+  {id:'b_cps10x', name:'CPS ×10',     emoji:'🌪️', cost:50000, duration:60,  effect:'cpsMultAdd', value:10,  desc:'10× passive income for 1 min.',        rarity:'boost'},
+  {id:'b_click3x',name:'Click ×3',    emoji:'👆',cost:300,   duration:90,  effect:'clickMultAdd',value:3,   desc:'Triple click power for 90 sec.',       rarity:'boost'},
+  {id:'b_click10x',name:'Click ×10',  emoji:'💥',cost:8000,  duration:60,  effect:'clickMultAdd',value:10,  desc:'10× click power for 1 min.',           rarity:'boost'},
+  {id:'b_goldrain',name:'Gold Rain',  emoji:'🌧️', cost:2000,  duration:30,  effect:'autoclick',  value:10,  desc:'Auto-clicks 10×/sec for 30 sec.',      rarity:'boost'},
+  {id:'b_taskcool',name:'Cool Down',  emoji:'🧊', cost:1500,  duration:0,   effect:'resetcooldowns',value:0,desc:'Instantly reset all task cooldowns.',   rarity:'boost'},
+  {id:'b_rankdisc',name:'Rank Rush',  emoji:'🎯', cost:10000, duration:120, effect:'rankDiscount',value:0.5,desc:'50% off rank unlocks for 2 min.',       rarity:'boost'},
+];
+
+const COSMETICS = [
+  {id:'s01',name:'Wet Sock',emoji:'🧦',cost:50,rarity:'common'},{id:'s02',name:'Hair Clump',emoji:'🪢',cost:60,rarity:'common'},{id:'s03',name:'Soap Sliver',emoji:'🫧',cost:75,rarity:'common'},{id:'s04',name:'Drip Bucket',emoji:'🪣',cost:80,rarity:'common'},{id:'s05',name:'Greasy Spoon',emoji:'🥄',cost:90,rarity:'common'},{id:'s06',name:'Damp Rag',emoji:'🧻',cost:100,rarity:'common'},{id:'s07',name:'Lint Roll',emoji:'🫙',cost:110,rarity:'common'},{id:'s08',name:'Mystery Stain',emoji:'💧',cost:120,rarity:'common'},{id:'s09',name:'Old Towel',emoji:'🏳️',cost:130,rarity:'common'},{id:'s10',name:'Sweat Band',emoji:'💪',cost:150,rarity:'common'},{id:'s11',name:'Broken Comb',emoji:'🔱',cost:160,rarity:'common'},{id:'s12',name:'Puddle Badge',emoji:'🌊',cost:200,rarity:'common'},
+  {id:'s19',name:'Oily Crown',emoji:'👑',cost:800,rarity:'rare'},{id:'s20',name:'Glitch Badge',emoji:'📡',cost:900,rarity:'rare'},{id:'s21',name:'Flood Medal',emoji:'🏅',cost:1000,rarity:'rare'},{id:'s22',name:'Fog Machine',emoji:'🌫️',cost:1200,rarity:'rare'},{id:'s23',name:'Sweat Trophy',emoji:'🏆',cost:1400,rarity:'rare'},{id:'s24',name:'Error 404 Pin',emoji:'🔴',cost:1600,rarity:'rare'},{id:'s25',name:'Greasy Halo',emoji:'😇',cost:1800,rarity:'rare'},{id:'s26',name:'Moist Gem',emoji:'💎',cost:2000,rarity:'rare'},
+  {id:'s35',name:'Void Shard',emoji:'🌑',cost:10000,rarity:'epic'},{id:'s36',name:'Galactic Crest',emoji:'🌌',cost:12000,rarity:'epic'},{id:'s37',name:'Glitch Storm',emoji:'⛈️',cost:14000,rarity:'epic'},{id:'s38',name:'Error God Pin',emoji:'💢',cost:16000,rarity:'epic'},{id:'s39',name:'Quantum Drip',emoji:'⚛️',cost:18000,rarity:'epic'},{id:'s40',name:'Nebula Badge',emoji:'🌠',cost:20000,rarity:'epic'},
+  {id:'s47',name:'BS Crown',emoji:'👑',cost:100000,rarity:'legendary'},{id:'s48',name:'Nothing Badge',emoji:'🔮',cost:120000,rarity:'legendary'},{id:'s49',name:'Singularity Ring',emoji:'💍',cost:150000,rarity:'legendary'},{id:'s50',name:'Universal Cape',emoji:'🌍',cost:180000,rarity:'legendary'},{id:'s51',name:'Void Throne',emoji:'🪑',cost:200000,rarity:'legendary'},{id:'s54',name:'BS Singularity Badge',emoji:'✨',cost:500000,rarity:'legendary'},
+];
+
+// ═══════════════════════════════════════════════════════
+//  TASKS — original 9 + 9 new ones
+// ═══════════════════════════════════════════════════════
+const TASK_DEFS = [
+  // Typing
+  {id:'t_type1',name:'Quick Type',     type:'typing',  subtype:'easy',  reward:80,  cooldown:60,  desc:'Type a short phrase quickly.',          time:30},
+  {id:'t_type2',name:'Speed Burst',    type:'typing',  subtype:'medium',reward:200, cooldown:120, desc:'Type a longer phrase under pressure.',   time:45},
+  {id:'t_type3',name:'Turbo Type',     type:'typing',  subtype:'hard',  reward:500, cooldown:180, desc:'Blaze through a complex phrase.',        time:60},
+  // Memory
+  {id:'t_mem1', name:'Remember This',  type:'memory',  subtype:'easy',  reward:100, cooldown:60,  desc:'Memorize and repeat a short sequence.',  time:20},
+  {id:'t_mem2', name:'Pattern Lock',   type:'memory',  subtype:'medium',reward:250, cooldown:120, desc:'Longer sequence, less time.',            time:15},
+  {id:'t_mem3', name:'Deep Memory',    type:'memory',  subtype:'hard',  reward:600, cooldown:180, desc:'Long sequence — do not blink.',          time:12},
+  // Reaction
+  {id:'t_react1',name:'Tap Fast',      type:'reaction',subtype:'easy',  reward:60,  cooldown:30,  desc:'Click when the zone turns green!',       time:5},
+  {id:'t_react2',name:'Triple React',  type:'reaction',subtype:'medium',reward:180, cooldown:90,  desc:'Three reaction challenges in a row.',    time:5},
+  {id:'t_react3',name:'Lightning Round',type:'reaction',subtype:'hard', reward:450, cooldown:150, desc:'Five reactions — avg under 300ms.',      time:5},
+  // Math
+  {id:'t_math1', name:'Quick Maths',   type:'math',    subtype:'easy',  reward:120, cooldown:60,  desc:'Solve simple arithmetic — pick the right answer.',time:20},
+  {id:'t_math2', name:'Brain Strain',  type:'math',    subtype:'medium',reward:300, cooldown:120, desc:'Tougher equations under time pressure.',  time:15},
+  {id:'t_math3', name:'Calculus Mode', type:'math',    subtype:'hard',  reward:700, cooldown:180, desc:'Chain of hard math — get them all right.', time:30},
+  // Simon Says (color sequence)
+  {id:'t_simon1',name:'Simon Says',    type:'simon',   subtype:'easy',  reward:150, cooldown:90,  desc:'Watch the color sequence, then repeat it.',time:0},
+  {id:'t_simon2',name:'Simon Pro',     type:'simon',   subtype:'medium',reward:350, cooldown:150, desc:'Longer color sequence memory challenge.',  time:0},
+  {id:'t_simon3',name:'Simon God',     type:'simon',   subtype:'hard',  reward:800, cooldown:240, desc:'8-step sequence — no mistakes.',           time:0},
+  // Word Order
+  {id:'t_word1', name:'Word Shuffle',  type:'wordorder',subtype:'easy', reward:100, cooldown:60,  desc:'Rearrange the words into a correct sentence.',time:30},
+  {id:'t_word2', name:'Syntax Chaos',  type:'wordorder',subtype:'medium',reward:280,cooldown:120, desc:'Longer jumbled sentence — think fast.',    time:25},
+  {id:'t_word3', name:'Grammar Wreck', type:'wordorder',subtype:'hard', reward:650, cooldown:180, desc:'Scrambled BS lore — arrange it correctly.', time:20},
+];
+
+// ═══════════════════════════════════════════════════════
+//  STATE
+// ═══════════════════════════════════════════════════════
+let currentUser = null, state = null;
+let saveTimer = null, pendingSave = false;
+
+function defaultState() {
+  const s = {
+    c:15, totalEarned:0, cps:0,
+    currentRank:'clean', ranks:{}, generators:{}, inventory:[],
+    taskCooldowns:{}, lastTick:Date.now(),
+    clickUpgrades:{}, totalClicks:0,
+    // Boosts: {boostId: expiresTimestamp}
+    activeBoosts:{},
+    // Rebirth
+    rebirthCount:0,
+    rebirthPoints:0,       // spendable points
+    rebirthUpgrades:{},    // {upgradeId: level}
+  };
+  RANKS.forEach(r=>{ s.ranks[r.id]=r.cost===0; });
+  Object.values(GEN_DEFS).forEach(gens=>gens.forEach(g=>{ s.generators[g.id]=0; }));
+  return s;
+}
+
+function patchState(s) {
+  const d = defaultState();
+  if (!s.inventory) s.inventory=[];
+  if (!s.taskCooldowns) s.taskCooldowns={};
+  if (!s.clickUpgrades) s.clickUpgrades={};
+  if (!s.totalClicks) s.totalClicks=0;
+  if (!s.activeBoosts) s.activeBoosts={};
+  if (!s.rebirthCount) s.rebirthCount=0;
+  if (!s.rebirthPoints) s.rebirthPoints=0;
+  if (!s.rebirthUpgrades) s.rebirthUpgrades={};
+  Object.keys(d.generators).forEach(k=>{ if(s.generators[k]===undefined) s.generators[k]=0; });
+  Object.keys(d.ranks).forEach(k=>{ if(s.ranks[k]===undefined) s.ranks[k]=false; });
+  s.lastTick=Date.now();
+  return s;
+}
+
+// ═══════════════════════════════════════════════════════
+//  REBIRTH HELPERS
+// ═══════════════════════════════════════════════════════
+function getRbLevel(id) { return state.rebirthUpgrades[id]||0; }
+function getRbCpsMultiplier() { return REBIRTH_UPGRADES.find(u=>u.id==='rb_cps').multiplier(getRbLevel('rb_cps')); }
+function getRbClickMultiplier() { return REBIRTH_UPGRADES.find(u=>u.id==='rb_click').multiplier(getRbLevel('rb_click')); }
+function getRbTaskMultiplier() { return REBIRTH_UPGRADES.find(u=>u.id==='rb_taskbonus').multiplier(getRbLevel('rb_taskbonus')); }
+function getRbRankDiscount() { return REBIRTH_UPGRADES.find(u=>u.id==='rb_rankdisc').discount(getRbLevel('rb_rankdisc')); }
+function getRbBoostBonusSec() { return REBIRTH_UPGRADES.find(u=>u.id==='rb_boostdur').bonusSec(getRbLevel('rb_boostdur')); }
+
+function canRebirth() {
+  return state.currentRank==='nothing' && state.c >= REBIRTH_COST;
+}
+
+// ═══════════════════════════════════════════════════════
+//  BOOST HELPERS
+// ═══════════════════════════════════════════════════════
+function isBoostActive(id) {
+  const expires = state.activeBoosts[id];
+  if (!expires) return false;
+  if (expires === -1) return true; // instant/permanent until used
+  return Date.now() < expires;
+}
+
+function getBoostCpsMultiplier() {
+  let m = 1;
+  BOOSTS.filter(b=>b.effect==='cpsMultAdd').forEach(b=>{ if(isBoostActive(b.id)) m *= b.value; });
+  return m;
+}
+
+function getBoostClickMultiplier() {
+  let m = 1;
+  BOOSTS.filter(b=>b.effect==='clickMultAdd').forEach(b=>{ if(isBoostActive(b.id)) m *= b.value; });
+  return m;
+}
+
+function getBoostRankDiscount() {
+  return isBoostActive('b_rankdisc') ? 0.5 : 0;
+}
+
+// ═══════════════════════════════════════════════════════
+//  SERVER API
+// ═══════════════════════════════════════════════════════
+async function apiLoad(u) { const r=await fetch(`/api/save/${encodeURIComponent(u)}`); if(!r.ok) throw new Error(); return r.json(); }
+async function apiSave(u,s) { const r=await fetch(`/api/save/${encodeURIComponent(u)}`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(s)}); if(!r.ok) throw new Error(); return r.json(); }
+async function apiUsers() { try{const r=await fetch('/api/users');return r.json();}catch{return{users:[]};} }
+
+function scheduleSave() { pendingSave=true; clearTimeout(saveTimer); saveTimer=setTimeout(flushSave,3000); }
+async function flushSave() {
+  if (!currentUser||!state||!pendingSave) return;
+  setSaveIndicator('saving');
+  try { await apiSave(currentUser,state); pendingSave=false; setSaveIndicator('saved'); setTimeout(()=>setSaveIndicator(''),2000); }
+  catch { setSaveIndicator('error'); }
+}
+function setSaveIndicator(s) {
+  const el=document.getElementById('save-indicator');
+  el.className=s;
+  el.textContent=s==='saving'?'// saving...':s==='saved'?'// saved ✓':s==='error'?'// save failed!':'// cloud save';
+}
+
+// ═══════════════════════════════════════════════════════
+//  HELPERS
+// ═══════════════════════════════════════════════════════
+function fmt(n) {
+  if(isNaN(n)||n===null) return '0';
+  if(n<1000) return n.toFixed(n<10?1:0).replace(/\.0$/,'');
+  const u=['','K','M','B','T','Qa','Qi','Sx','Sp','Oc','No','Dc'];
+  const e=Math.min(Math.floor(Math.log10(n)/3),u.length-1);
+  return (n/Math.pow(1000,e)).toFixed(2)+u[e];
+}
+function genCost(gen,owned) { return Math.ceil(gen.baseCost*Math.pow(1.15,owned)); }
+
+function recalcCps() {
+  let t=0;
+  Object.values(GEN_DEFS).forEach(gens=>gens.forEach(g=>{ t+=g.baseCps*(state.generators[g.id]||0); }));
+  state.cps = t * getRbCpsMultiplier() * getBoostCpsMultiplier();
+}
+
+function calcClickPower() {
+  const rank=state.currentRank;
+  const base=RANK_CLICK_BASE[rank]||1;
+  const upgrades=CLICK_UPGRADES[rank]||[];
+  let mult=1;
+  upgrades.forEach(u=>{ if(state.clickUpgrades[u.id]) mult*=u.mult; });
+  mult *= getRbClickMultiplier();
+  mult *= getBoostClickMultiplier();
+  return {base, mult, total:base*mult};
+}
+
+function effectiveRankCost(cost) {
+  const disc = getRbRankDiscount() + getBoostRankDiscount();
+  return Math.ceil(cost*(1-Math.min(disc,0.9)));
+}
+
+// ═══════════════════════════════════════════════════════
+//  LOG & TOAST
+// ═══════════════════════════════════════════════════════
+const logEl=document.getElementById('log-entries');
+function log(msg,type='') {
+  if(logEl.children.length>80) logEl.lastElementChild?.remove();
+  const el=document.createElement('div');
+  el.className=`log-entry ${type}`;
+  const ts=new Date().toLocaleTimeString('en',{hour12:false,hour:'2-digit',minute:'2-digit',second:'2-digit'});
+  el.textContent=`[${ts}] ${msg}`;
+  logEl.prepend(el);
+}
+const toast=document.getElementById('milestone-toast');
+let toastTimer;
+function showToast(msg) {
+  toast.textContent=msg; toast.classList.add('show');
+  clearTimeout(toastTimer); toastTimer=setTimeout(()=>toast.classList.remove('show'),2800);
+}
+
+// ═══════════════════════════════════════════════════════
+//  LOGIN
+// ═══════════════════════════════════════════════════════
+async function renderSavedUsers() {
+  const el=document.getElementById('saved-users');
+  try { const{users}=await apiUsers(); if(!users.length){el.innerHTML='';return;} el.innerHTML='<p>// Saved profiles</p>'+users.map(u=>`<span class="saved-user-btn" onclick="quickLogin('${u}')">${u}</span>`).join(''); }
+  catch{el.innerHTML='';}
+}
+function quickLogin(u){document.getElementById('login-input').value=u;doLogin();}
+function setLoginStatus(m,t=''){const el=document.getElementById('login-status');el.textContent=m;el.className=t;}
+
+async function doLogin() {
+  const val=document.getElementById('login-input').value.trim().replace(/[^a-zA-Z0-9_\-]/g,'').substring(0,20);
+  if(!val){setLoginStatus('// username required','error');return;}
+  const btn=document.getElementById('login-btn');
+  btn.disabled=true; setLoginStatus('// connecting...','');
+  try {
+    const{found,state:saved}=await apiLoad(val);
+    currentUser=val;
+    state=found?patchState(saved):defaultState();
+    recalcCps();
+    document.getElementById('login-screen').style.display='none';
+    document.getElementById('app').style.display='grid';
+    document.getElementById('user-info').innerHTML=`<strong>${val}</strong><button class="logout-btn" onclick="doLogout()">LOGOUT</button><button id="rebirth-header-btn" onclick="openRebirthModal()">🔥 REBIRTH</button>`;
+    log(found?`Save loaded for ${val}`:`New save created for ${val}`,'info');
+    render(); renderTasks(); renderShop(); renderInventory();
+    setInterval(flushSave,30000);
+  } catch { setLoginStatus('// could not reach server','error'); btn.disabled=false; }
+}
+async function doLogout(){clearTimeout(saveTimer);await flushSave();currentUser=null;state=null;document.getElementById('login-screen').style.display='flex';document.getElementById('app').style.display='none';document.getElementById('login-input').value='';document.getElementById('login-btn').disabled=false;setLoginStatus('','');renderSavedUsers();}
+
+// ═══════════════════════════════════════════════════════
+//  CLICK
+// ═══════════════════════════════════════════════════════
+let clickLogThrottle=0;
+function doClick(e) {
+  if(!state) return;
+  const{total}=calcClickPower();
+  state.c+=total; state.totalEarned+=total; state.totalClicks=(state.totalClicks||0)+1;
+  const btn=document.getElementById('clicker-btn');
+  const rect=btn.getBoundingClientRect();
+  const f=document.createElement('div');
+  f.className='click-float'; f.textContent=`+${fmt(total)}`;
+  f.style.left=(rect.left+rect.width/2-20)+'px'; f.style.top=(rect.top-10)+'px';
+  document.body.appendChild(f); setTimeout(()=>f.remove(),950);
+  const now=Date.now();
+  if(now-clickLogThrottle>3000){log(`🖱 +${fmt(total)} C (${state.currentRank})`, 'click');clickLogThrottle=now;}
+  scheduleSave(); renderCurrency(); renderClickerUpgrades(); renderGenerators(); renderRanks(); checkRebirthButton();
+}
+
+// ═══════════════════════════════════════════════════════
+//  RENDER
+// ═══════════════════════════════════════════════════════
+function switchTab(tab,e) {
+  document.querySelectorAll('.tab-content').forEach(t=>t.classList.remove('active'));
+  document.querySelectorAll('.nav-tab').forEach(t=>t.classList.remove('active'));
+  document.getElementById(`tab-${tab}`).classList.add('active');
+  if(e&&e.target) e.target.classList.add('active');
+  if(tab==='shop') renderShop();
+  if(tab==='inventory') renderInventory();
+  if(tab==='tasks') renderTasks();
+}
+
+function renderRanks() {
+  const list=document.getElementById('rank-list');
+  list.innerHTML='';
+  RANKS.forEach(r=>{
+    const unlocked=state.ranks[r.id], active=state.currentRank===r.id;
+    const card=document.createElement('div');
+    card.className=`rank-card ${active?'active':''} ${unlocked?'unlocked':'locked'}`;
+    card.style.setProperty('--rc',r.color);
+    const eCost = r.cost>0 ? effectiveRankCost(r.cost) : 0;
+    const discounted = r.cost>0 && eCost < r.cost;
+    const costStr = r.cost>0 ? `${fmt(eCost)} C${discounted?` <span style="text-decoration:line-through;opacity:0.5">${fmt(r.cost)}</span>`:''}`:'FREE';
+    card.innerHTML=`<span class="rank-name">${r.name}</span><div class="rank-cost">${costStr}</div><span class="rank-badge">${active?'ACTIVE':unlocked?'OWNED':'LOCKED'}</span>`;
+    if(unlocked&&!active) card.addEventListener('click',()=>switchRank(r.id));
+    else if(!unlocked) card.addEventListener('click',()=>buyRank(r));
+    list.appendChild(card);
+  });
+}
+
+function renderClicker() {
+  const rank=RANKS.find(r=>r.id===state.currentRank);
+  const btn=document.getElementById('clicker-btn');
+  btn.style.borderColor=rank.color; btn.style.color=rank.color;
+  btn.style.background=`color-mix(in srgb,${rank.color} 6%,transparent)`;
+  const{base,mult,total}=calcClickPower();
+  document.getElementById('click-power-display').textContent=`+${fmt(total)} C`;
+  document.getElementById('click-power-display').style.color=rank.color;
+  document.getElementById('click-base-display').textContent=fmt(base);
+  document.getElementById('click-mult-display').textContent=mult.toFixed(0);
+  document.getElementById('click-total-display').textContent=(state.totalClicks||0).toLocaleString();
+  document.getElementById('cpc-display').textContent=fmt(total);
+  renderClickerUpgrades();
+}
+
+function renderClickerUpgrades() {
+  const upgEl=document.getElementById('clicker-upgrades');
+  upgEl.innerHTML='';
+  (CLICK_UPGRADES[state.currentRank]||[]).forEach(u=>{
+    const owned=!!state.clickUpgrades[u.id], canAfford=state.c>=u.cost;
+    const btn=document.createElement('button');
+    btn.className='click-upgrade-btn'; btn.disabled=owned||!canAfford;
+    btn.innerHTML=`<span class="upg-name">${owned?'✓ ':''}${u.name}</span><span class="upg-cost">${owned?'OWNED':fmt(u.cost)+' C — ×'+u.mult+' clicks'}</span>`;
+    if(!owned) btn.addEventListener('click',()=>buyClickUpgrade(u));
+    upgEl.appendChild(btn);
+  });
+}
+
+function renderGenerators() {
+  const list=document.getElementById('gen-list');
+  const titleBar=document.getElementById('rank-title-bar');
+  const rankDef=RANKS.find(r=>r.id===state.currentRank);
+  list.innerHTML='';
+  titleBar.textContent=`${rankDef.name} Tier`; titleBar.style.borderColor=rankDef.color; titleBar.style.color=rankDef.color;
+  (GEN_DEFS[state.currentRank]||[]).forEach(g=>{
+    const owned=state.generators[g.id], cost=genCost(g,owned), canAfford=state.c>=cost;
+    const row=document.createElement('div');
+    row.className=`gen-row ${canAfford?'':'gen-locked'}`;
+    const cpsEach = g.baseCps * getRbCpsMultiplier() * getBoostCpsMultiplier();
+    row.innerHTML=`
+      <div><div class="gen-name" style="color:${rankDef.color}">${g.name}</div>
+      <div class="gen-stats">${g.desc} | <span>${fmt(cpsEach)}</span> C/s each</div></div>
+      <div class="gen-count" style="color:${rankDef.color}">${owned}</div>
+      <button class="gen-buy-btn" ${canAfford?'':'disabled'} style="border-color:${rankDef.color};color:${canAfford?rankDef.color:''}">${fmt(cost)} C</button>`;
+    if(canAfford) row.querySelector('.gen-buy-btn').addEventListener('click',()=>buyGenerator(g,cost));
+    list.appendChild(row);
+  });
+}
+
+function renderCurrency() {
+  document.getElementById('c-amount').textContent=fmt(state.c);
+  document.getElementById('cps-display').textContent=fmt(state.cps);
+  document.getElementById('rebirth-count-hdr').textContent=`🔥 ${state.rebirthCount||0} rebirths`;
+}
+
+function renderTasks() {
+  const list=document.getElementById('task-list');
+  list.innerHTML='';
+  const now=Date.now();
+  TASK_DEFS.forEach(task=>{
+    const cdEnd=state.taskCooldowns[task.id]||0, onCd=now<cdEnd;
+    const remaining=onCd?Math.ceil((cdEnd-now)/1000):0;
+    const card=document.createElement('div');
+    card.className=`task-card ${onCd?'on-cooldown':''}`;
+    const typeColors={typing:'#00ffcc',memory:'#aa66ff',reaction:'#ff8844',math:'#44aaff',simon:'#ff44aa',wordorder:'#aaff44'};
+    const tc=typeColors[task.type]||'#aaaaaa';
+    card.innerHTML=`
+      <div class="task-type" style="color:${tc}">${task.type} · ${task.subtype}</div>
+      <div class="task-name">${task.name}</div>
+      <div class="task-desc">${task.desc}</div>
+      <div class="task-reward">+${fmt(task.reward)} C</div>
+      ${onCd?`<div class="task-cd">ready in ${remaining}s</div>`:'<div class="task-cd" style="color:var(--accent)">▶ AVAILABLE</div>'}`;
+    if(!onCd) card.addEventListener('click',()=>startTask(task));
+    list.appendChild(card);
+  });
+}
+
+function renderShop() {
+  const el=document.getElementById('shop-contents');
+  el.innerHTML='';
+
+  // BOOSTS section
+  const bTitle=document.createElement('div');
+  bTitle.className='shop-section-title';
+  bTitle.innerHTML='// <span>Boosts</span> — Temporary power-ups';
+  el.appendChild(bTitle);
+  const bGrid=document.createElement('div');
+  bGrid.className='shop-grid';
+  BOOSTS.forEach(item=>{
+    const active=isBoostActive(item.id);
+    const canAfford=state.c>=item.cost;
+    const div=document.createElement('div');
+    div.className=`shop-item ${active?'boost-active':''}`;
+    let timerStr='';
+    if(active && item.duration>0){
+      const rem=Math.max(0,Math.ceil((state.activeBoosts[item.id]-Date.now())/1000));
+      timerStr=`<div class="boost-timer">⏱ ${rem}s left</div>`;
+    }
+    div.innerHTML=`
+      <span class="item-emoji">${item.emoji}</span>
+      <div class="item-name">${item.name}</div>
+      <div class="item-desc">${item.desc}</div>
+      <div class="item-cost">${active?'':fmt(item.cost)+' C'}</div>
+      <div class="item-rarity rarity-boost">boost</div>
+      ${timerStr}`;
+    if(!active) div.addEventListener('click',()=>buyBoost(item));
+    bGrid.appendChild(div);
+  });
+  el.appendChild(bGrid);
+
+  // COSMETICS sections
+  ['common','rare','epic','legendary'].forEach(rarity=>{
+    const items=COSMETICS.filter(i=>i.rarity===rarity);
+    const t=document.createElement('div');
+    t.className='shop-section-title';
+    t.innerHTML=`// <span class="rarity-${rarity}">${rarity.charAt(0).toUpperCase()+rarity.slice(1)}</span> Cosmetics`;
+    el.appendChild(t);
+    const g=document.createElement('div');
+    g.className='shop-grid';
+    items.forEach(item=>{
+      const owned=state.inventory.includes(item.id);
+      const div=document.createElement('div');
+      div.className=`shop-item ${owned?'owned':''}`;
+      div.innerHTML=`<span class="item-emoji">${item.emoji}</span><div class="item-name">${item.name}</div><div class="item-cost">${owned?'✓ OWNED':fmt(item.cost)+' C'}</div><div class="item-rarity rarity-${item.rarity}">${item.rarity}</div>`;
+      if(!owned) div.addEventListener('click',()=>buyItem(item));
+      g.appendChild(div);
+    });
+    el.appendChild(g);
+  });
+}
+
+function renderInventory() {
+  const list=document.getElementById('inv-list');
+  list.innerHTML='';
+  if(!state.inventory.length){list.innerHTML='<div class="inv-empty">// No items yet.</div>';return;}
+  state.inventory.forEach(id=>{
+    const item=COSMETICS.find(i=>i.id===id);
+    if(!item) return;
+    const div=document.createElement('div');
+    div.className='inv-item';
+    div.innerHTML=`<span class="item-emoji">${item.emoji}</span><div class="item-name">${item.name}</div><div class="item-rarity rarity-${item.rarity}" style="font-size:0.5rem;letter-spacing:0.1em">${item.rarity}</div>`;
+    list.appendChild(div);
+  });
+}
+
+function render() { renderCurrency(); renderRanks(); renderGenerators(); renderClicker(); checkRebirthButton(); }
+
+function checkRebirthButton() {
+  const btn=document.getElementById('rebirth-header-btn');
+  if(btn) btn.style.display=canRebirth()?'inline-block':'none';
+}
+
+// ═══════════════════════════════════════════════════════
+//  ACTIONS
+// ═══════════════════════════════════════════════════════
+function buyRank(rank) {
+  const cost=effectiveRankCost(rank.cost);
+  if(state.ranks[rank.id]||state.c<cost) return;
+  state.c-=cost; state.ranks[rank.id]=true;
+  log(`🏆 Unlocked: ${rank.name.toUpperCase()}!`,'rank');
+  showToast(`RANK UP: ${rank.name.toUpperCase()}`);
+  switchRank(rank.id); scheduleSave();
+}
+function switchRank(id) {
+  if(!state.ranks[id]) return;
+  state.currentRank=id;
+  log(`Switched to ${id.toUpperCase()}`,'info');
+  renderRanks(); renderGenerators(); renderClicker(); checkRebirthButton();
+}
+function buyGenerator(gen,cost) {
+  if(state.c<cost) return;
+  state.c-=cost; state.generators[gen.id]++;
+  recalcCps();
+  log(`Bought ${gen.name} × ${state.generators[gen.id]}`,'good');
+  renderCurrency(); renderGenerators(); renderRanks(); scheduleSave();
+}
+function buyClickUpgrade(upg) {
+  if(state.clickUpgrades[upg.id]||state.c<upg.cost) return;
+  state.c-=upg.cost; state.clickUpgrades[upg.id]=true;
+  log(`🖱 Upgrade: ${upg.name} ×${upg.mult}`,'click');
+  showToast(`CLICK UPGRADE: ${upg.name}`);
+  renderCurrency(); renderClicker(); renderRanks(); scheduleSave();
+}
+function buyItem(item) {
+  if(state.inventory.includes(item.id)||state.c<item.cost) return;
+  state.c-=item.cost; state.inventory.push(item.id);
+  log(`${item.emoji} Got: ${item.name} (${item.rarity})`,'task');
+  showToast(`GOT: ${item.name} ${item.emoji}`);
+  renderCurrency(); renderShop(); renderInventory(); scheduleSave();
+}
+function buyBoost(boost) {
+  if(isBoostActive(boost.id)||state.c<boost.cost) return;
+  state.c-=boost.cost;
+  const bonusSec=getRbBoostBonusSec();
+  if(boost.effect==='resetcooldowns'){
+    TASK_DEFS.forEach(t=>{ state.taskCooldowns[t.id]=0; });
+    log(`🧊 All task cooldowns reset!`,'info');
+    showToast('COOLDOWNS RESET!');
+    if(document.getElementById('tab-tasks').classList.contains('active')) renderTasks();
+  } else {
+    const dur=(boost.duration+bonusSec)*1000;
+    state.activeBoosts[boost.id]=Date.now()+dur;
+    log(`${boost.emoji} Boost active: ${boost.name} for ${boost.duration+bonusSec}s`,'info');
+    showToast(`BOOST: ${boost.name}`);
+    recalcCps();
+  }
+  renderCurrency(); renderShop(); renderGenerators(); scheduleSave();
+}
+
+// ═══════════════════════════════════════════════════════
+//  REBIRTH MODAL
+// ═══════════════════════════════════════════════════════
+// Pending points to spend in the modal (before confirming rebirth)
+let pendingRbSpend = {};
+
+function openRebirthModal() {
+  if(!canRebirth()) return;
+  pendingRbSpend={};
+  renderRebirthModal();
+  document.getElementById('rebirth-modal').classList.add('open');
+}
+function closeRebirthModal() {
+  pendingRbSpend={};
+  document.getElementById('rebirth-modal').classList.remove('open');
+}
+
+function getPendingPointsUsed() {
+  return Object.values(pendingRbSpend).reduce((a,b)=>a+b,0);
+}
+function getAvailablePointsInModal() {
+  // Points from existing pool + 3 from new rebirth
+  return (state.rebirthPoints||0) + 3 - getPendingPointsUsed();
+}
+
+function renderRebirthModal() {
+  document.getElementById('rb-points-available').textContent = (state.rebirthPoints||0)+3;
+  document.getElementById('rb-points-unspent').textContent = getAvailablePointsInModal();
+  const list=document.getElementById('rb-upgrades-list');
+  list.innerHTML='';
+  REBIRTH_UPGRADES.forEach(upg=>{
+    const currentLevel=getRbLevel(upg.id);
+    const pendingExtra=pendingRbSpend[upg.id]||0;
+    const previewLevel=Math.min(currentLevel+pendingExtra, upg.levels.length);
+    const maxed=previewLevel>=upg.levels.length;
+    const nextLevel=upg.levels[previewLevel];
+    const canAfford=!maxed && getAvailablePointsInModal()>=(nextLevel?nextLevel.cost:999);
+
+    const div=document.createElement('div');
+    div.className='rb-upgrade';
+    div.innerHTML=`
+      <div class="rbu-name">${upg.name}</div>
+      <div class="rbu-desc">${upg.desc}</div>
+      <div class="rbu-current">Current: Level ${currentLevel}${pendingExtra>0?` → <span style="color:var(--rebirth)">Level ${previewLevel}</span>`:''}${maxed?' (MAX)':''}</div>
+      ${!maxed?`<div class="rbu-cost">Next: ${nextLevel.effect} — costs ${nextLevel.cost} pt${nextLevel.cost>1?'s':''}</div>`:''}
+      <button class="rbu-btn" ${maxed||!canAfford?'disabled':''} onclick="pendingBuyRbUpgrade('${upg.id}')">${maxed?'MAXED':!canAfford?'NOT ENOUGH POINTS':'+ Upgrade'}</button>`;
+    list.appendChild(div);
+  });
+}
+
+function pendingBuyRbUpgrade(id) {
+  const upg=REBIRTH_UPGRADES.find(u=>u.id===id);
+  const currentLevel=getRbLevel(id);
+  const pendingExtra=pendingRbSpend[id]||0;
+  const previewLevel=currentLevel+pendingExtra;
+  if(previewLevel>=upg.levels.length) return;
+  const nextLevel=upg.levels[previewLevel];
+  if(getAvailablePointsInModal()<nextLevel.cost) return;
+  pendingRbSpend[id]=(pendingRbSpend[id]||0)+nextLevel.cost;
+  renderRebirthModal();
+}
+
+function confirmRebirth() {
+  if(!canRebirth()) return;
+
+  // Apply pending upgrades
+  Object.entries(pendingRbSpend).forEach(([id,spent])=>{
+    if(!spent) return;
+    const upg=REBIRTH_UPGRADES.find(u=>u.id===id);
+    let pts=spent;
+    let lvl=getRbLevel(id);
+    while(pts>0 && lvl<upg.levels.length){
+      const cost=upg.levels[lvl].cost;
+      if(pts>=cost){ pts-=cost; lvl++; }
+      else break;
+    }
+    state.rebirthUpgrades[id]=lvl;
+  });
+
+  // Deduct spent points, add 3, subtract what was spent in modal
+  state.rebirthPoints=(state.rebirthPoints||0)+3-getPendingPointsUsed();
+  state.rebirthCount=(state.rebirthCount||0)+1;
+
+  const startBonus=REBIRTH_UPGRADES.find(u=>u.id==='rb_start').startBonus(getRbLevel('rb_start'));
+
+  // Keep: inventory, rebirthUpgrades, rebirthPoints, rebirthCount
+  const keep={inventory:state.inventory,rebirthUpgrades:state.rebirthUpgrades,rebirthPoints:state.rebirthPoints,rebirthCount:state.rebirthCount};
+
+  // Reset
+  state=defaultState();
+  state.inventory=keep.inventory;
+  state.rebirthUpgrades=keep.rebirthUpgrades;
+  state.rebirthPoints=keep.rebirthPoints;
+  state.rebirthCount=keep.rebirthCount;
+  state.c=startBonus;
+  state.totalEarned=startBonus;
+
+  recalcCps();
+  closeRebirthModal();
+  pendingRbSpend={};
+
+  log(`🔥 REBIRTH #${state.rebirthCount}! Starting fresh with ${fmt(startBonus)} C`,'rebirth');
+  showToast(`🔥 REBIRTH #${state.rebirthCount}!`);
+
+  render(); renderTasks(); renderShop(); renderInventory();
+  scheduleSave();
+}
+
+// ═══════════════════════════════════════════════════════
+//  MINIGAMES
+// ═══════════════════════════════════════════════════════
+let mgTimer=null,mgCurrentTask=null,mgTimeLeft=0,mgActive=false,mgReactTimer=null;
+
+function startTask(task) {
+  mgCurrentTask=task; mgActive=true;
+  document.getElementById('mg-title').textContent=task.name;
+  document.getElementById('mg-subtitle').textContent=task.desc+`  |  Reward: +${fmt(Math.round(task.reward*getRbTaskMultiplier()))} C`;
+  document.getElementById('minigame-modal').classList.add('open');
+  clearInterval(mgTimer);
+  if(task.type==='typing') startTypingGame(task);
+  else if(task.type==='memory') startMemoryGame(task);
+  else if(task.type==='reaction') startReactionGame(task);
+  else if(task.type==='math') startMathGame(task);
+  else if(task.type==='simon') startSimonGame(task);
+  else if(task.type==='wordorder') startWordOrderGame(task);
+}
+
+function closeMinigame(){clearInterval(mgTimer);clearTimeout(mgReactTimer);mgActive=false;document.getElementById('minigame-modal').classList.remove('open');document.getElementById('mg-content').innerHTML='';mgCurrentTask=null;}
+
+function startMgTimer(seconds,onExpire){
+  mgTimeLeft=seconds;
+  const fill=document.getElementById('mg-timer-fill');
+  fill.style.width='100%';fill.style.background='var(--accent)';fill.style.transition='width 0.1s linear';
+  clearInterval(mgTimer);
+  mgTimer=setInterval(()=>{
+    mgTimeLeft-=0.1;
+    const pct=Math.max(0,(mgTimeLeft/seconds)*100);
+    fill.style.width=pct+'%';
+    if(pct<30) fill.style.background='var(--accent2)';
+    else if(pct<60) fill.style.background='var(--accent3)';
+    if(mgTimeLeft<=0){clearInterval(mgTimer);onExpire();}
+  },100);
+}
+
+function taskSuccess(reward,msg){
+  clearInterval(mgTimer);clearTimeout(mgReactTimer);
+  const task=mgCurrentTask;
+  const finalReward=Math.round(reward*getRbTaskMultiplier());
+  state.c+=finalReward; state.totalEarned+=finalReward;
+  state.taskCooldowns[task.id]=Date.now()+task.cooldown*1000;
+  log(`✅ ${task.name}: +${fmt(finalReward)} C`,'task');
+  renderCurrency(); scheduleSave();
+  document.getElementById('mg-content').innerHTML=`<div class="mg-result"><div class="mg-reward">+${fmt(finalReward)} C</div><p>${msg}</p><button class="mg-btn" onclick="closeMinigame();renderTasks()">COLLECT & CLOSE</button></div>`;
+  document.getElementById('mg-timer-fill').style.width='100%';document.getElementById('mg-timer-fill').style.background='var(--accent)';
+  clearInterval(mgTimer);
+}
+function taskFail(msg){
+  clearInterval(mgTimer);clearTimeout(mgReactTimer);
+  const task=mgCurrentTask;
+  state.taskCooldowns[task.id]=Date.now()+task.cooldown*0.3*1000;
+  log(`❌ ${task.name} failed`,''); scheduleSave();
+  document.getElementById('mg-content').innerHTML=`<div class="mg-result"><div class="mg-reward" style="color:var(--accent2)">FAILED</div><p style="color:var(--muted)">${msg}</p><button class="mg-btn" style="border-color:var(--accent2);color:var(--accent2)" onclick="closeMinigame();renderTasks()">CLOSE</button></div>`;
+  clearInterval(mgTimer);
+}
+
+// ── TYPING ────────────────────────────────────────────
+const TYPING_PHRASES={
+  easy:['soap and water','clean the screen','drip drop drip','wet your hands','rinse and repeat'],
+  medium:['the greasy engine sputters to life','moist air fills the flooded chamber','static clings to every hairy surface'],
+  hard:['error kernel panic flood the glitch universe','nothing void galactic universal singularity collapse','sweaty greasy oily damp moist hairy clean rank overflow'],
+};
+function startTypingGame(task){
+  const phrases=TYPING_PHRASES[task.subtype]||TYPING_PHRASES.easy;
+  const phrase=phrases[Math.floor(Math.random()*phrases.length)];
+  document.getElementById('mg-content').innerHTML=`<div id="typing-prompt">${phrase.split('').map(c=>`<span class="tc">${c}</span>`).join('')}</div><input id="typing-input" type="text" placeholder="Start typing..." autocomplete="off" autocorrect="off" spellcheck="false">`;
+  const input=document.getElementById('typing-input');
+  input.focus();
+  let errors=0;
+  input.addEventListener('input',()=>{
+    const val=input.value;
+    document.querySelectorAll('#typing-prompt .tc').forEach((c,i)=>{
+      c.className='tc';
+      if(i<val.length){c.className=val[i]===phrase[i]?'typed-correct':'typed-wrong';if(val[i]!==phrase[i])errors++;}
+    });
+    if(val.length>=phrase.length){
+      const acc=Math.max(0,100-Math.round((errors/phrase.length)*100));
+      const reward=Math.round(task.reward*(acc/100));
+      acc>=70?taskSuccess(reward,`Accuracy: ${acc}%`):taskFail(`Accuracy too low: ${acc}%. Need 70%+`);
+    }
+  });
+  startMgTimer(task.time,()=>taskFail('Time ran out!'));
+}
+
+// ── MEMORY ────────────────────────────────────────────
+const MEM_SYMS=['★','◆','▲','●','✦','⬟','⬡','♦','◉','⧖'];
+function startMemoryGame(task){
+  const len=task.subtype==='easy'?4:task.subtype==='medium'?6:8;
+  const seq=Array.from({length:len},()=>MEM_SYMS[Math.floor(Math.random()*MEM_SYMS.length)]);
+  let phase='show',userSeq=[];
+  document.getElementById('mg-content').innerHTML=`<div id="mem-status" style="font-size:0.7rem;color:var(--muted);margin-bottom:10px">Memorize the sequence...</div><div class="memory-seq" id="mem-seq">${seq.map(s=>`<span class="mem-sym">${s}</span>`).join('')}</div><div class="memory-btns" id="mem-btns" style="display:none">${[...new Set([...seq,...MEM_SYMS.slice(0,6)])].sort(()=>Math.random()-.5).map(s=>`<button class="mem-btn" data-sym="${s}">${s}</button>`).join('')}</div>`;
+  const showTime=task.subtype==='hard'?1800:task.subtype==='medium'?2500:3500;
+  setTimeout(()=>{
+    if(!mgActive) return;
+    document.getElementById('mem-seq').innerHTML=seq.map(()=>'<span class="mem-sym" style="opacity:0.2">?</span>').join('');
+    document.getElementById('mem-status').textContent=`Repeat the ${len}-symbol sequence:`;
+    document.getElementById('mem-btns').style.display='flex';
+    phase='input';
+    startMgTimer(task.time,()=>taskFail('Time ran out!'));
+    document.querySelectorAll('.mem-btn').forEach(btn=>{
+      btn.addEventListener('click',()=>{
+        if(phase!=='input') return;
+        const sym=btn.dataset.sym;
+        if(sym===seq[userSeq.length]){
+          btn.classList.add('correct');userSeq.push(sym);
+          const seqEls=document.querySelectorAll('#mem-seq .mem-sym');
+          if(seqEls[userSeq.length-1]) seqEls[userSeq.length-1].textContent=sym;
+          if(userSeq.length===seq.length) taskSuccess(task.reward,'Perfect recall!');
+        } else {btn.classList.add('wrong');phase='done';taskFail(`Wrong! Expected ${seq[userSeq.length]}`);}
+      });
+    });
+  },showTime);
+}
+
+// ── REACTION ──────────────────────────────────────────
+function startReactionGame(task){
+  const rounds=task.subtype==='easy'?1:task.subtype==='medium'?3:5;
+  const threshold=task.subtype==='hard'?300:task.subtype==='medium'?450:600;
+  let round=0,times=[],waiting=false,greenTime=0;
+  document.getElementById('mg-content').innerHTML=`<div id="react-status" style="font-size:0.7rem;color:var(--muted);margin-bottom:10px">Round 1 of ${rounds}</div><div id="reaction-zone" class="wait">WAIT FOR GREEN...</div><div id="react-scores" style="font-size:0.65rem;color:var(--muted);margin-top:10px"></div>`;
+  clearInterval(mgTimer);
+  document.getElementById('mg-timer-fill').style.width='100%';
+  function nextRound(){
+    round++;
+    if(round>rounds){const avg=times.reduce((a,b)=>a+b,0)/times.length;avg<=threshold?taskSuccess(task.reward,`Avg: ${Math.round(avg)}ms`):taskFail(`Avg: ${Math.round(avg)}ms — need <${threshold}ms`);return;}
+    const zone=document.getElementById('reaction-zone');
+    zone.className='wait';zone.textContent='WAIT FOR GREEN...';waiting=false;
+    document.getElementById('react-status').textContent=`Round ${round} of ${rounds}`;
+    mgReactTimer=setTimeout(()=>{
+      if(!mgActive) return;
+      greenTime=Date.now();waiting=true;zone.className='ready';zone.textContent='CLICK NOW!';
+      mgReactTimer=setTimeout(()=>{if(waiting&&mgActive){times.push(threshold+100);waiting=false;nextRound();}},threshold+200);
+    },1000+Math.random()*2500);
+  }
+  document.getElementById('reaction-zone').addEventListener('click',()=>{
+    const zone=document.getElementById('reaction-zone');
+    if(!waiting){zone.className='too-early';zone.textContent='TOO EARLY!';clearTimeout(mgReactTimer);setTimeout(()=>{if(mgActive)nextRound();},800);}
+    else{clearTimeout(mgReactTimer);const rt=Date.now()-greenTime;times.push(rt);waiting=false;document.getElementById('react-scores').textContent=times.map((t,i)=>`R${i+1}: ${t}ms`).join('  ');setTimeout(()=>{if(mgActive)nextRound();},400);}
+  });
+  nextRound();
+}
+
+// ── MATH ─────────────────────────────────────────────
+function genMathProblem(subtype){
+  if(subtype==='easy'){
+    const a=Math.floor(Math.random()*20)+1,b=Math.floor(Math.random()*20)+1;
+    const op=['+','-'][Math.floor(Math.random()*2)];
+    const ans=op==='+'?a+b:a-b;
+    return{q:`${a} ${op} ${b}`,ans};
+  } else if(subtype==='medium'){
+    const a=Math.floor(Math.random()*12)+2,b=Math.floor(Math.random()*12)+2;
+    const op=['×','÷'][Math.floor(Math.random()*2)];
+    if(op==='÷'){const prod=a*b;return{q:`${prod} ÷ ${a}`,ans:b};}
+    return{q:`${a} × ${b}`,ans:a*b};
+  } else {
+    const a=Math.floor(Math.random()*30)+10,b=Math.floor(Math.random()*20)+5,c=Math.floor(Math.random()*10)+1;
+    const ans=a+b*c;
+    return{q:`${a} + ${b} × ${c}`,ans};
+  }
+}
+function startMathGame(task){
+  const total=task.subtype==='hard'?5:3;
+  let correct=0,qIdx=0;
+  function nextQ(){
+    if(qIdx>=total){taskSuccess(task.reward,`${correct}/${total} correct!`);return;}
+    const{q,ans}=genMathProblem(task.subtype);
+    const wrongs=new Set();
+    while(wrongs.size<3){const w=ans+Math.floor(Math.random()*20)-10;if(w!==ans)wrongs.add(w);}
+    const choices=[ans,...wrongs].sort(()=>Math.random()-.5);
+    document.getElementById('mg-content').innerHTML=`
+      <div style="font-size:0.65rem;color:var(--muted);margin-bottom:6px">Question ${qIdx+1} of ${total}</div>
+      <div class="math-problem">${q} = ?</div>
+      <div class="math-choices">${choices.map(c=>`<button class="math-choice" data-val="${c}">${c}</button>`).join('')}</div>`;
+    document.querySelectorAll('.math-choice').forEach(btn=>{
+      btn.addEventListener('click',()=>{
+        const chosen=parseInt(btn.dataset.val);
+        if(chosen===ans){btn.classList.add('correct');correct++;}
+        else{btn.classList.add('wrong');document.querySelectorAll('.math-choice').forEach(b=>{if(parseInt(b.dataset.val)===ans)b.classList.add('correct');});}
+        qIdx++;
+        setTimeout(()=>{if(mgActive)nextQ();},700);
+      });
+    });
+  }
+  nextQ();
+  startMgTimer(task.time,()=>taskSuccess(Math.round(task.reward*correct/total),`Time's up! ${correct}/${total} correct`));
+}
+
+// ── SIMON ─────────────────────────────────────────────
+const SIMON_COLORS=[
+  {id:'r',color:'#ff3344',label:'RED'},
+  {id:'g',color:'#00cc44',label:'GRN'},
+  {id:'b',color:'#4488ff',label:'BLU'},
+  {id:'y',color:'#ffcc00',label:'YLW'},
+];
+function startSimonGame(task){
+  const len=task.subtype==='easy'?4:task.subtype==='medium'?6:8;
+  const seq=Array.from({length:len},()=>SIMON_COLORS[Math.floor(Math.random()*4)]);
+  let phase='show',userIdx=0;
+  document.getElementById('mg-content').innerHTML=`
+    <div id="simon-status" style="font-size:0.7rem;color:var(--muted);margin-bottom:10px">Watch the sequence...</div>
+    <div class="simon-grid" id="simon-grid">
+      ${SIMON_COLORS.map(c=>`<button class="simon-btn" id="sb-${c.id}" data-id="${c.id}" style="background:color-mix(in srgb,${c.color} 20%,transparent);border-color:${c.color};color:${c.color}">${c.label}</button>`).join('')}
+    </div>`;
+  document.getElementById('mg-timer-fill').style.width='100%';
+  clearInterval(mgTimer);
+
+  function lightUp(idx,cb){
+    const btn=document.getElementById(`sb-${seq[idx].id}`);
+    btn.classList.add('lit');
+    setTimeout(()=>{btn.classList.remove('lit');setTimeout(cb,200);},500);
+  }
+  function playSeq(i=0){
+    if(i>=seq.length){startInput();return;}
+    setTimeout(()=>lightUp(i,()=>playSeq(i+1)),100);
+  }
+  function startInput(){
+    phase='input';
+    document.getElementById('simon-status').textContent=`Repeat the ${len}-step sequence:`;
+    startMgTimer(task.subtype==='hard'?20:task.subtype==='medium'?15:12,()=>taskFail('Time ran out!'));
+    document.querySelectorAll('.simon-btn').forEach(btn=>{
+      btn.addEventListener('click',()=>{
+        if(phase!=='input') return;
+        const id=btn.dataset.id;
+        btn.classList.add('lit'); setTimeout(()=>btn.classList.remove('lit'),200);
+        if(id===seq[userIdx].id){
+          userIdx++;
+          if(userIdx===seq.length){phase='done';taskSuccess(task.reward,'Perfect sequence!');}
+        } else {phase='done';taskFail(`Wrong! Expected ${seq[userIdx].label}`);}
+      });
+    });
+  }
+  setTimeout(()=>playSeq(),600);
+}
+
+// ── WORD ORDER ────────────────────────────────────────
+const WORD_SENTENCES={
+  easy:[
+    {words:['soap','makes','you','clean'],sentence:'soap makes you clean'},
+    {words:['water','flows','down','fast'],sentence:'water flows down fast'},
+    {words:['the','towel','is','damp'],sentence:'the towel is damp'},
+  ],
+  medium:[
+    {words:['the','greasy','engine','drips','oil','all','day'],sentence:'the greasy engine drips oil all day'},
+    {words:['moist','air','fills','every','corner','of','the','room'],sentence:'moist air fills every corner of the room'},
+    {words:['sweat','runs','down','the','walls','of','the','void'],sentence:'sweat runs down the walls of the void'},
+  ],
+  hard:[
+    {words:['the','glitch','universe','consumes','all','known','generators','in','the','nothing','tier'],sentence:'the glitch universe consumes all known generators in the nothing tier'},
+    {words:['nothing','void','galactic','universal','singularity','collapse','is','imminent'],sentence:'nothing void galactic universal singularity collapse is imminent'},
+    {words:['sweaty','greasy','oily','damp','moist','hairy','clean','rank','overflow','detected'],sentence:'sweaty greasy oily damp moist hairy clean rank overflow detected'},
+  ],
+};
+function startWordOrderGame(task){
+  const set=WORD_SENTENCES[task.subtype]||WORD_SENTENCES.easy;
+  const{words:originalWords,sentence}=set[Math.floor(Math.random()*set.length)];
+  const shuffled=[...originalWords].sort(()=>Math.random()-.5);
+  let placed=[],remaining=[...shuffled];
+
+  function render(){
+    document.getElementById('mg-content').innerHTML=`
+      <div style="font-size:0.65rem;color:var(--muted);margin-bottom:8px">Click words to build the correct sentence:</div>
+      <div class="order-words" id="order-placed">${placed.map((w,i)=>`<span class="word-chip placed" data-idx="${i}">${w}</span>`).join('')}</div>
+      <div style="font-size:0.6rem;color:var(--muted);margin-bottom:6px">Word bank:</div>
+      <div class="order-bank" id="order-bank">${remaining.map((w,i)=>`<span class="word-chip" data-idx="${i}">${w}</span>`).join('')}</div>
+      <div style="margin-top:10px;display:flex;gap:8px">
+        <button class="mg-btn" style="padding:5px 12px;margin:0" onclick="wordOrderCheck()">CHECK</button>
+        <button class="mg-btn" style="padding:5px 12px;margin:0;border-color:var(--muted);color:var(--muted)" onclick="wordOrderClear()">CLEAR</button>
+      </div>`;
+    document.querySelectorAll('#order-bank .word-chip').forEach(chip=>{
+      chip.addEventListener('click',()=>{const idx=parseInt(chip.dataset.idx);placed.push(remaining[idx]);remaining.splice(idx,1);render();});
+    });
+    document.querySelectorAll('#order-placed .word-chip').forEach(chip=>{
+      chip.addEventListener('click',()=>{const idx=parseInt(chip.dataset.idx);remaining.push(placed[idx]);placed.splice(idx,1);render();});
+    });
+  }
+  window.wordOrderCheck=()=>{
+    const attempt=placed.join(' ');
+    if(attempt===sentence) taskSuccess(task.reward,'Correct sentence!');
+    else taskFail(`Wrong order. Correct: "${sentence}"`);
+  };
+  window.wordOrderClear=()=>{remaining=[...placed,...remaining];placed=[];render();};
+  render();
+  startMgTimer(task.time,()=>taskFail('Time ran out!'));
+}
+
+// ═══════════════════════════════════════════════════════
+//  GAME LOOP
+// ═══════════════════════════════════════════════════════
+const MILESTONES=[100,1000,10000,1e6,1e9,1e12,1e15,1e18];
+let milestoneIdx=0,tickCounter=0;
+
+function tick(){
+  if(!state||!state.cps) {if(state)state.lastTick=Date.now();return;}
+  const now=Date.now();
+  const dt=Math.min((now-state.lastTick)/1000,1);
+  state.lastTick=now;
+
+  // Expire boosts
+  let boostExpired=false;
+  Object.keys(state.activeBoosts).forEach(id=>{
+    const expires=state.activeBoosts[id];
+    if(expires!==-1 && now>=expires){delete state.activeBoosts[id];boostExpired=true;}
+  });
+  if(boostExpired){recalcCps();if(document.getElementById('tab-shop').classList.contains('active'))renderShop();}
+
+  // Auto-clicker boost
+  if(isBoostActive('b_goldrain')){
+    const{total}=calcClickPower();
+    const earned=total*10*dt;
+    state.c+=earned; state.totalEarned+=earned;
+  }
+
+  if(state.cps>0){
+    const earned=state.cps*dt;
+    state.c+=earned;state.totalEarned+=earned;
+    while(milestoneIdx<MILESTONES.length&&state.totalEarned>=MILESTONES[milestoneIdx]){
+      showToast(`${fmt(MILESTONES[milestoneIdx])} C EARNED!`);
+      log(`Milestone: ${fmt(MILESTONES[milestoneIdx])} C total`,'rank');
+      milestoneIdx++;
+    }
+  }
+  renderCurrency();
+  tickCounter++;
+  if(tickCounter%20===0){renderGenerators();renderRanks();renderClickerUpgrades();checkRebirthButton();}
+  if(tickCounter%100===0){
+    if(document.getElementById('tab-tasks').classList.contains('active'))renderTasks();
+    if(document.getElementById('tab-shop').classList.contains('active'))renderShop();
+    scheduleSave();
+  }
+}
+
+// ═══════════════════════════════════════════════════════
+//  INIT
+// ═══════════════════════════════════════════════════════
+renderSavedUsers();
+document.getElementById('login-input').addEventListener('keydown',e=>{if(e.key==='Enter')doLogin();});
+state={lastTick:Date.now(),cps:0};
+setInterval(tick,50);
+</script>
+</body>
+</html>
